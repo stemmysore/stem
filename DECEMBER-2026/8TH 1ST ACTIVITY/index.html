@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CO₂ Fire Extinguisher – 3D Chemistry Lab | ಧಾತುಗಳು, ಸಂಯುಕ್ತಗಳು ಮತ್ತು ಮಿಶ್ರಣಗಳು</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --panel-bg: rgba(15, 23, 42, 0.86);
+      --panel-border: rgba(148, 163, 184, 0.24);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --glass-blur: blur(14px);
+      --shadow-lg: 0 20px 45px rgba(2, 6, 23, 0.55);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #0b1120; color: var(--text-main);
+      font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
+    #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; transition: opacity 0.22s ease; }
+    .label-3d {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(148, 163, 184, 0.32);
+      backdrop-filter: blur(8px); color: #f1f5f9; padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); pointer-events: auto; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .label-3d:hover { border-color: var(--accent-cyan); background: rgba(30, 41, 59, 0.95); }
+    .label-3d.active-target { border-color: var(--accent-emerald); box-shadow: 0 0 14px rgba(16, 185, 129, 0.55); }
+    .label-3d .sub { display: block; font-size: 10px; font-weight: 500; color: #cbd5e1; }
+
+    #intro-overlay {
+      position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: radial-gradient(circle at center, rgba(15, 23, 42, 0.55), rgba(2, 6, 23, 0.86));
+      backdrop-filter: blur(6px); transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #intro-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .intro-card {
+      width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
+      background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 22px; padding: 26px 28px; box-shadow: var(--shadow-lg);
+    }
+    .badge-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .stem-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc; font-size: 12px; font-weight: 700;
+    }
+    .intro-lang-group { display: inline-flex; background: rgba(30, 41, 59, 0.9); border: 1px solid var(--panel-border); border-radius: 999px; padding: 3px; gap: 3px; }
+    .intro-lang-btn { border: none; background: transparent; color: var(--text-muted); padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .intro-lang-btn.active { background: var(--accent-cyan); color: #082f49; }
+    .intro-title { margin: 0 0 8px; font-size: clamp(20px, 3vw, 25px); font-weight: 800; line-height: 1.28; color: #fff; }
+    .intro-desc { margin: 0 0 16px; color: #cbd5e1; font-size: 14px; line-height: 1.6; }
+    .materials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-bottom: 20px; }
+    .mat-item { background: rgba(30, 41, 59, 0.65); border: 1px solid var(--panel-border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-weight: 600; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+    .intro-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .btn-start {
+      border: none; background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 16px; font-weight: 700;
+      padding: 13px 30px; border-radius: 14px; cursor: pointer; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
+      transition: transform 0.15s, filter 0.15s; font-family: inherit;
+    }
+    .btn-start:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    #hud-top { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; transition: opacity 0.22s ease; }
+    .ui-hidden { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }
+    .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 8px; background: var(--panel-bg);
+      border: 1px solid var(--panel-border); backdrop-filter: var(--glass-blur); border-radius: 999px;
+      padding: 6px 13px; font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 20px rgba(2, 6, 23, 0.35);
+    }
+    .hud-title-pill { color: #f8fafc; border-color: rgba(56, 189, 248, 0.3); }
+    .mode-switch { display: inline-flex; background: var(--panel-bg); border: 1px solid var(--panel-border); backdrop-filter: var(--glass-blur); border-radius: 999px; padding: 3px; gap: 2px; }
+    .pill-btn { border: none; background: transparent; color: var(--text-muted); padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.15s, color 0.15s; }
+    .pill-btn.active { background: var(--accent-cyan); color: #082f49; }
+    .pill-btn.active-amber { background: var(--accent-amber); color: #451a03; }
+    .pill-btn.active-emerald { background: var(--accent-emerald); color: #022c22; }
+    .cool-badge {
+      display: none; align-items: center; gap: 6px; background: rgba(14, 165, 233, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.65); color: #bae6fd; border-radius: 999px;
+      padding: 6px 13px; font-size: 12.5px; font-weight: 700; animation: pulseGlow 1.8s infinite ease-in-out;
+    }
+    .cool-badge.visible { display: inline-flex; }
+    @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.3); } 50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.7); } }
+    .timer-pill { font-variant-numeric: tabular-nums; color: #fde68a; border-color: rgba(245, 158, 11, 0.35); }
+    .speed-btn { border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.16); color: #fde68a; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+    #step-hint-banner {
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 14;
+      width: min(700px, calc(100vw - 24px)); background: var(--panel-bg);
+      border: 1px solid rgba(16, 185, 129, 0.38); backdrop-filter: var(--glass-blur);
+      border-radius: 14px; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45); transition: opacity 0.22s ease;
+    }
+    .step-badge { flex-shrink: 0; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.45); color: #6ee7b7; border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; }
+    .step-text { flex: 1; font-size: 13px; line-height: 1.4; color: #f1f5f9; }
+    .step-action-chip { flex-shrink: 0; border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.15); color: #bae6fd; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+    #toast-container { position: fixed; top: 124px; left: 50%; transform: translateX(-50%); z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: min(540px, calc(100vw - 24px)); }
+    .toast { background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.45); backdrop-filter: blur(10px); color: #f8fafc; padding: 9px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; text-align: center; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); animation: toastIn 0.22s ease; }
+    .toast.success { border-color: rgba(16, 185, 129, 0.7); color: #a7f3d0; }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.7); color: #fde68a; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+    #control-bar {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 20;
+      max-width: calc(100vw - 20px); background: var(--panel-bg); border: 1px solid var(--panel-border);
+      backdrop-filter: var(--glass-blur); border-radius: 18px; padding: 8px 10px;
+      display: flex; align-items: center; gap: 6px; box-shadow: var(--shadow-lg);
+      overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; transition: opacity 0.22s ease;
+    }
+    #control-bar::-webkit-scrollbar { display: none; }
+    .ctrl-btn {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.24); background: rgba(30, 41, 59, 0.85); color: #f1f5f9;
+      padding: 8px 12px; border-radius: 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; font-family: inherit; transition: background 0.15s, border-color 0.15s, transform 0.1s; min-height: 36px;
+    }
+    .ctrl-btn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.95); border-color: rgba(56, 189, 248, 0.55); }
+    .ctrl-btn:active:not(:disabled) { transform: scale(0.97); }
+    .ctrl-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .ctrl-btn.primary { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: rgba(56, 189, 248, 0.55); }
+    .ctrl-btn.emerald { background: linear-gradient(135deg, #059669, #047857); border-color: rgba(16, 185, 129, 0.55); }
+    .ctrl-btn.amber { background: rgba(217, 119, 6, 0.25); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .ctrl-btn.danger { background: rgba(225, 29, 72, 0.2); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .ctrl-divider { flex-shrink: 0; width: 1px; height: 24px; background: rgba(148, 163, 184, 0.24); margin: 0 2px; }
+
+    #minimal-ui-pill {
+      position: fixed; bottom: 14px; right: 14px; z-index: 30; display: none; align-items: center; gap: 6px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.45);
+      backdrop-filter: blur(12px); padding: 6px 8px; border-radius: 999px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    }
+    #minimal-ui-pill.visible { display: flex; }
+    .mini-btn { border: 1px solid rgba(148, 163, 184, 0.28); background: rgba(30, 41, 59, 0.9); color: #f8fafc; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .mini-btn.accent { background: #0284c7; border-color: #38bdf8; }
+
+    #results-panel {
+      position: fixed; right: 14px; top: 64px; z-index: 22; width: min(560px, calc(100vw - 28px)); max-height: 56vh; overflow: auto;
+      background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.35); backdrop-filter: var(--glass-blur);
+      border-radius: 16px; padding: 14px; box-shadow: var(--shadow-lg); display: none;
+    }
+    #results-panel.open { display: block; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .panel-title { font-size: 14px; font-weight: 700; color: #f8fafc; margin: 0; }
+    .close-x { border: 1px solid var(--panel-border); background: rgba(30, 41, 59, 0.8); color: #cbd5e1; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 15px; line-height: 1; }
+    .results-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .results-table th, .results-table td { border: 1px solid rgba(148, 163, 184, 0.22); padding: 7px 8px; text-align: left; vertical-align: middle; }
+    .results-table th { background: rgba(30, 41, 59, 0.9); color: #7dd3fc; font-weight: 700; }
+    .results-table tr.completed td { background: rgba(16, 185, 129, 0.08); }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 35; background: rgba(2, 6, 23, 0.65); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 620px; max-height: 86vh; overflow-y: auto; background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 22px; box-shadow: var(--shadow-lg); }
+    .result-highlight-box { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 14px; padding: 16px; font-size: 14px; line-height: 1.65; color: #ecfdf5; margin: 12px 0 18px; }
+    .quiz-q { background: rgba(30, 41, 59, 0.72); border: 1px solid var(--panel-border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .quiz-q-title { font-size: 13.5px; font-weight: 700; margin-bottom: 10px; line-height: 1.45; color: #f8fafc; }
+    .quiz-opts { display: grid; gap: 7px; }
+    .quiz-opt { text-align: left; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(15, 23, 42, 0.8); color: #e2e8f0; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background 0.15s, border-color 0.15s; }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--accent-cyan); background: rgba(30, 41, 59, 0.95); }
+    .quiz-opt.correct { background: rgba(16, 185, 129, 0.24); border-color: #10b981; color: #a7f3d0; font-weight: 700; }
+    .quiz-opt.wrong { background: rgba(244, 63, 94, 0.22); border-color: #f43f5e; color: #fecdd3; }
+    .quiz-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--panel-border); }
+    .help-steps { display: grid; gap: 10px; margin: 12px 0; }
+    .help-step { background: rgba(30, 41, 59, 0.65); border: 1px solid var(--panel-border); border-radius: 12px; padding: 11px 13px; font-size: 13px; line-height: 1.5; }
+
+    @media (max-width: 768px) {
+      #hud-top { top: 8px; left: 8px; right: 8px; }
+      .hud-title-pill { display: none; }
+      #step-hint-banner { top: 56px; padding: 8px 12px; }
+      #control-bar { bottom: 8px; max-width: calc(100vw - 14px); padding: 6px 8px; border-radius: 14px; }
+      .ctrl-btn { padding: 8px 10px; font-size: 11.5px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+
+  <div id="intro-overlay">
+    <div class="intro-card">
+      <div class="badge-row">
+        <span class="stem-pill" id="intro-grade-pill">Grade 8 STEM • Chemistry Simulation</span>
+        <div class="intro-lang-group">
+          <button class="intro-lang-btn" data-lang="en">English</button>
+          <button class="intro-lang-btn" data-lang="kn">ಕನ್ನಡ</button>
+          <button class="intro-lang-btn active" data-lang="both">Both</button>
+        </div>
+      </div>
+      <h1 class="intro-title" id="intro-title"></h1>
+      <p class="intro-desc" id="intro-desc"></p>
+      <div class="materials-grid" id="intro-materials"></div>
+      <div class="intro-actions">
+        <span style="font-size:12.5px; color:#94a3b8;" id="intro-tip"></span>
+        <button class="btn-start" id="btn-start-sim">START / ಪ್ರಾರಂಭಿಸಿ ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud-top" style="display:none;">
+    <div class="hud-group">
+      <div class="hud-pill hud-title-pill" id="hud-title"></div>
+      <div class="mode-switch">
+        <button class="pill-btn active-emerald" id="btn-mode-guided"></button>
+        <button class="pill-btn" id="btn-mode-free"></button>
+      </div>
+      <div class="mode-switch" id="preset-switch">
+        <button class="pill-btn" data-preset="small">1 + 25 ml</button>
+        <button class="pill-btn active" data-preset="medium">2 + 50 ml</button>
+        <button class="pill-btn" data-preset="large">4 + 100 ml</button>
+      </div>
+    </div>
+    <div class="hud-group">
+      <div class="cool-badge" id="cool-indicator">❄️ <span id="cool-indicator-text"></span></div>
+      <div class="hud-pill timer-pill">
+        <span>⏱</span>
+        <span id="hud-timer-value">0.0 s</span>
+        <button class="speed-btn" id="btn-speed-toggle" title="Fast-Forward Speed">1x</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="step-hint-banner" style="display:none;">
+    <span class="step-badge" id="step-badge"></span>
+    <span class="step-text" id="step-hint-text"></span>
+    <button class="step-action-chip" id="btn-balloon-toggle"></button>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <div id="control-bar" style="display:none;">
+    <button class="ctrl-btn" id="btn-prev-step"></button>
+    <button class="ctrl-btn primary" id="btn-next-step"></button>
+    <div class="ctrl-divider"></div>
+    <button class="ctrl-btn emerald" id="btn-start-timer"></button>
+    <button class="ctrl-btn amber" id="btn-pause-resume"></button>
+    <div class="ctrl-divider"></div>
+    <button class="ctrl-btn" id="btn-labels-toggle"></button>
+    <button class="ctrl-btn" id="btn-lang-cycle"></button>
+    <button class="ctrl-btn" id="btn-hide-ui"></button>
+    <div class="ctrl-divider"></div>
+    <button class="ctrl-btn" id="btn-results-toggle"></button>
+    <button class="ctrl-btn" id="btn-result-box-open" style="display:none;"></button>
+    <button class="ctrl-btn" id="btn-quiz-open"></button>
+    <div class="ctrl-divider"></div>
+    <button class="ctrl-btn" id="btn-reset-view"></button>
+    <button class="ctrl-btn danger" id="btn-reset-exp"></button>
+    <button class="ctrl-btn" id="btn-help-open"></button>
+  </div>
+
+  <div id="minimal-ui-pill">
+    <button class="mini-btn" id="btn-mini-prev"></button>
+    <button class="mini-btn accent" id="btn-mini-next"></button>
+    <button class="mini-btn" id="btn-mini-pause"></button>
+    <button class="mini-btn" id="btn-show-ui"></button>
+  </div>
+
+  <div id="results-panel">
+    <div class="panel-header">
+      <h3 class="panel-title" id="results-panel-title"></h3>
+      <button class="close-x" id="btn-close-results">✕</button>
+    </div>
+    <table class="results-table">
+      <thead><tr id="results-thead-row"></tr></thead>
+      <tbody id="results-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="modal-backdrop" id="result-box-modal">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3 class="panel-title" id="result-box-title"></h3>
+        <button class="close-x" id="btn-close-result-box">✕</button>
+      </div>
+      <div class="result-highlight-box" id="result-box-body"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+        <button class="ctrl-btn emerald" id="btn-result-to-quiz"></button>
+        <button class="ctrl-btn" id="btn-dismiss-result-box"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="quiz-modal">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3 class="panel-title" id="quiz-title"></h3>
+        <button class="close-x" id="btn-close-quiz">✕</button>
+      </div>
+      <div id="quiz-questions-container"></div>
+      <div class="quiz-footer">
+        <div id="quiz-score-text" style="font-size:14px; font-weight:700; color:#6ee7b7;"></div>
+        <div style="display:flex; gap:8px;">
+          <button class="ctrl-btn primary" id="btn-retry-quiz"></button>
+          <button class="ctrl-btn" id="btn-done-quiz"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="help-modal">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3 class="panel-title" id="help-title"></h3>
+        <button class="close-x" id="btn-close-help">✕</button>
+      </div>
+      <div class="help-steps" id="help-steps-container"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="ctrl-btn primary" id="btn-close-help-bottom"></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    const I18N = {
+      gradePill: { en: 'Grade 8 STEM • Chemistry Experiment', kn: '8ನೇ ತರಗತಿ STEM • ರಸಾಯನಶಾಸ್ತ್ರ ಪ್ರಯೋಗ', both: 'Grade 8 STEM | 8ನೇ ತರಗತಿ STEM' },
+      title: {
+        en: 'Elements, Compounds & Mixtures – CO₂ Fire Extinguisher',
+        kn: 'ಧಾತುಗಳು, ಸಂಯುಕ್ತಗಳು ಮತ್ತು ಮಿಶ್ರಣಗಳು – CO₂ ಅಗ್ನಿಶಾಮಕ ಪ್ರಯೋಗ',
+        both: 'Elements, Compounds & Mixtures – CO₂ Fire Extinguisher | ಧಾತುಗಳು, ಸಂಯುಕ್ತಗಳು ಮತ್ತು ಮಿಶ್ರಣಗಳು'
+      },
+      shortTitle: { en: 'CO₂ Fire Extinguisher Lab', kn: 'CO₂ ಅಗ್ನಿಶಾಮಕ ಪ್ರಯೋಗಾಲಯ', both: 'CO₂ Lab | CO₂ ಪ್ರಯೋಗ' },
+      introDesc: {
+        en: 'Mix baking soda (sodium bicarbonate) and vinegar (acetic acid) inside a dry glass jar to generate carbon dioxide (CO₂) gas. Because CO₂ is heavier than air and does not support combustion, pouring the invisible gas over a lit candle extinguishes the flame!',
+        kn: 'ಒಣ ಗಾಜಿನ ಜಾರ್‌ನಲ್ಲಿ ಬೇಕಿಂಗ್ ಸೋಡಾ (ಸೋಡಿಯಂ ಬೈಕಾರ್ಬೋನೇಟ್) ಮತ್ತು ವಿನೆಗರ್ (ಅಸಿಟಿಕ್ ಆಮ್ಲ) ಸೇರಿಸಿ ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್ (CO₂) ಅನಿಲವನ್ನು ಉತ್ಪಾದಿಸಿ. CO₂ ಗಾಳಿಗಿಂತ ಭಾರವಾಗಿರುವುದರಿಂದ ಅದನ್ನು ಉರಿಯುತ್ತಿರುವ ಮೇಣದಬತ್ತಿಯ ಮೇಲೆ ಸುರಿದಾಗ ಜ್ವಾಲೆ ನಂದಿಹೋಗುತ್ತದೆ!',
+        both: 'Mix baking soda and vinegar to produce CO₂ gas, then pour it over a lit candle to extinguish the flame. / ಬೇಕಿಂಗ್ ಸೋಡಾ ಮತ್ತು ವಿನೆಗರ್ ಪ್ರತಿಕ್ರಿಯಿಸಿ CO₂ ಅನಿಲವನ್ನು ಉತ್ಪಾದಿಸಿ ಮೇಣದಬತ್ತಿಯ ಜ್ವಾಲೆಯನ್ನು ನಂದಿಸಿ.'
+      },
+      introTip: { en: 'Drag 3D objects directly • Orbit with mouse/touch', kn: '3D ವಸ್ತುಗಳನ್ನು ನೇರವಾಗಿ ಎಳೆಯಿರಿ • ಕ್ಯಾಮೆರಾ ತಿರುಗಿಸಿ', both: 'Drag 3D objects • Orbit scene / 3D ವಸ್ತುಗಳನ್ನು ಎಳೆಯಿರಿ' },
+      startBtn: { en: 'START EXPERIMENT ▶', kn: 'ಪ್ರಯೋಗ ಪ್ರಾರಂಭಿಸಿ ▶', both: 'START / ಪ್ರಾರಂಭಿಸಿ ▶' },
+      materials: [
+        { icon: '🧪', en: 'Dry Glass Jar', kn: 'ಪಾರದರ್ಶಕ ಗಾಜಿನ ಜಾರ್' },
+        { icon: '🥄', en: 'Baking Soda & Spoon', kn: 'ಅಡುಗೆ ಸೋಡಾ ಮತ್ತು ಚಮಚ' },
+        { icon: '🍾', en: 'Vinegar Bottle (50 ml)', kn: 'ವಿನೆಗರ್ ಬಾಟಲಿ (50 ml)' },
+        { icon: '🕯️', en: 'Candle & Matchstick', kn: 'ಮೇಣದಬತ್ತಿ ಮತ್ತು ಬೆಂಕಿಕಡ್ಡಿ' },
+        { icon: '🎈', en: 'Balloon (DIY Variant)', kn: 'ಬಲೂನ್ (ನೀವೇ ಮಾಡಿ ನೋಡಿ)' },
+        { icon: '⚖️', en: 'Digital Scale & Timer', kn: 'ತೂಕದ ಯಂತ್ರ ಮತ್ತು ಟೈಮರ್' }
+      ],
+      labels: {
+        jar: { en: 'Glass Jar', kn: 'ಗಾಜಿನ ಜಾರ್' },
+        spoon: { en: 'Measuring Spoon', kn: 'ಅಳತೆ ಚಮಚ' },
+        bowl: { en: 'Baking Soda', kn: 'ಅಡುಗೆ ಸೋಡಾ' },
+        vinegar: { en: 'Vinegar Bottle', kn: 'ವಿನೆಗರ್ ಬಾಟಲಿ' },
+        candle: { en: 'Candle & Holder', kn: 'ಮೇಣದಬತ್ತಿ' },
+        match: { en: 'Matchstick', kn: 'ಬೆಂಕಿಕಡ್ಡಿ' },
+        balloon: { en: 'Balloon', kn: 'ಬಲೂನ್' },
+        scale: { en: 'Weighing Scale', kn: 'ತೂಕದ ಯಂತ್ರ' },
+        clock: { en: 'Observation Clock', kn: 'ವೀಕ್ಷಣಾ ಗಡಿಯಾರ' }
+      },
+      controls: {
+        guided: { en: 'Guided Activity', kn: 'ಮಾರ್ಗದರ್ಶಿತ ಚಟುವಟಿಕೆ', both: 'Guided / ಮಾರ್ಗದರ್ಶಿತ' },
+        free: { en: 'Free Activity', kn: 'ಮುಕ್ತ ಚಟುವಟಿಕೆ', both: 'Free / ಮುಕ್ತ' },
+        prev: { en: '◀ Previous', kn: '◀ ಹಿಂದಿನದು', both: '◀ Prev / ಹಿಂದಿನ' },
+        next: { en: 'Next Step ▶', kn: 'ಮುಂದಿನ ಹಂತ ▶', both: 'Next / ಮುಂದಿನ ▶' },
+        startTimer: { en: 'Start Timer', kn: 'ಸಮಯ ಪ್ರಾರಂಭಿಸಿ', both: 'Start Timer / ಸಮಯ ಪ್ರಾರಂಭಿಸಿ' },
+        pause: { en: 'Pause', kn: 'ವಿರಾಮ (Pause)', both: 'Pause / ವಿರಾಮ' },
+        resume: { en: 'Resume', kn: 'ಮುಂದುವರಿಸಿ', both: 'Resume / ಮುಂದುವರಿಸಿ' },
+        labelsOn: { en: 'Labels ON', kn: 'ಲೇಬಲ್ ON', both: 'Labels ON / ಲೇಬಲ್ ON' },
+        labelsOff: { en: 'Labels OFF', kn: 'ಲೇಬಲ್ OFF', both: 'Labels OFF / ಲೇಬಲ್ OFF' },
+        hideUi: { en: 'Hide Text', kn: 'ಪಠ್ಯ ಮರೆಮಾಡಿ', both: 'Hide Text / ಮರೆಮಾಡಿ' },
+        showUi: { en: 'Show Controls', kn: 'ನಿಯಂತ್ರಣ ತೋರಿಸಿ', both: 'Show Controls / ತೋರಿಸಿ' },
+        results: { en: 'Results Table', kn: 'ಫಲಿತಾಂಶ ಪಟ್ಟಿ', both: 'Results / ಫಲಿತಾಂಶ' },
+        resultBox: { en: 'Result Box', kn: 'ಫಲಿತಾಂಶ ವಿವರ', both: 'Result / ಸಾರಾಂಶ' },
+        quiz: { en: 'Quiz (5)', kn: 'ಪ್ರಶ್ನೆಗಳು (5)', both: 'Quiz / ಪ್ರಶ್ನೆಗಳು' },
+        resetView: { en: 'Reset View', kn: 'ನೋಟ ಮರುಹೊಂದಿಸಿ', both: 'Reset View' },
+        resetExp: { en: 'Reset Experiment', kn: 'ಪ್ರಯೋಗ ಮರುಹೊಂದಿಸಿ', both: 'Reset / ಮರುಹೊಂದಿಸಿ' },
+        help: { en: 'How to Perform', kn: 'ಮಾಡುವ ವಿಧಾನ', both: 'Help / ವಿಧಾನ' },
+        attachBalloon: { en: '🎈 Attach Balloon', kn: '🎈 ಬಲೂನ್ ಅಳವಡಿಸಿ', both: '🎈 Attach Balloon / ಬಲೂನ್ ಹಾಕಿ' },
+        detachBalloon: { en: '🎈 Remove Balloon', kn: '🎈 ಬಲೂನ್ ತೆಗೆಯಿರಿ', both: '🎈 Remove Balloon' },
+        coolFeel: { en: 'Jar feels cool', kn: 'ತಂಪಾಯಿತು', both: 'Jar feels cool / ತಂಪಾಯಿತು' }
+      },
+      steps: [
+        {
+          badge: { en: 'Step 1 • Preparation', kn: 'ಹಂತ 1 • ಸಂಯುಕ್ತಗಳ ಸಿದ್ಧತೆ', both: 'Step 1 | ಹಂತ 1' },
+          hint: {
+            en: 'Drag the Measuring Spoon into the dry jar to add baking soda, then drag the Matchstick to light the candle.',
+            kn: 'ಅಳತೆ ಚಮಚವನ್ನು ಎಳೆದು ಒಣಗಿರುವ ಜಾರ್‌ಗೆ ಅಡುಗೆ ಸೋಡಾ ಹಾಕಿ, ನಂತರ ಬೆಂಕಿಕಡ್ಡಿಯನ್ನು ಎಳೆದು ಮೇಣದಬತ್ತಿ ಹಚ್ಚಿರಿ.',
+            both: 'Drag spoon of baking soda to dry jar & light candle with matchstick. / ಜಾರ್‌ಗೆ ಬೇಕಿಂಗ್ ಸೋಡಾ ಹಾಕಿ ಮತ್ತು ಮೇಣದಬತ್ತಿ ಹಚ್ಚಿರಿ.'
+          }
+        },
+        {
+          badge: { en: 'Step 2 • Chemical Reaction', kn: 'ಹಂತ 2 • ರಾಸಾಯನಿಕ ಪ್ರತಿಕ್ರಿಯೆ', both: 'Step 2 | ಹಂತ 2' },
+          hint: {
+            en: 'Drag the Vinegar Bottle over the jar to pour vinegar. Watch the fizzing bubbles, cool glow, and CO₂ cloud!',
+            kn: 'ವಿನೆಗರ್ ಬಾಟಲಿಯನ್ನು ಜಾರ್ ಮೇಲೆ ಎಳೆದು ಸುರಿಯಿರಿ. ಬುರುಗು, ತಂಪಾದ ಅನುಭವ ಮತ್ತು CO₂ ಅನಿಲವನ್ನು ಗಮನಿಸಿ!',
+            both: 'Pour vinegar into the jar to trigger CO₂ bubbling & cooling. / ಜಾರ್‌ಗೆ ವಿನೆಗರ್ ಸುರಿದು ಪ್ರತಿಕ್ರಿಯೆ ಗಮನಿಸಿ.'
+          }
+        },
+        {
+          badge: { en: 'Step 3 • Gas Pouring', kn: 'ಹಂತ 3 • ಅನಿಲ ಸುರಿಯುವಿಕೆ', both: 'Step 3 | ಹಂತ 3' },
+          hint: {
+            en: 'Drag & tilt the Jar toward the lit candle (without spilling liquid!) to pour invisible heavy CO₂ gas onto the flame.',
+            kn: 'ದ್ರವ ಬೀಳದಂತೆ ಎಚ್ಚರವಹಿಸಿ ಜಾರ್ ಅನ್ನು ಮೇಣದಬತ್ತಿಯ ಕಡೆಗೆ ಎಳೆದು ಬಾಗಿಸಿ — ಭಾರವಾದ CO₂ ಅನಿಲ ಜ್ವಾಲೆಯನ್ನು ನಂದಿಸುತ್ತದೆ!',
+            both: 'Drag & tilt the jar over the candle (keep liquid inside!) to extinguish flame. / ದ್ರವ ಸುರಿಯದೆ ಜಾರ್ ಬಾಗಿಸಿ ಜ್ವಾಲೆ ನಂದಿಸಿ.'
+          }
+        },
+        {
+          badge: { en: 'Step 4 • Observe & Repeat', kn: 'ಹಂತ 4 • ಜ್ವಾಲೆಯ ವೀಕ್ಷಣೆ', both: 'Step 4 | ಹಂತ 4' },
+          hint: {
+            en: 'Great! Check the Results Table & Result Box. Try another reactant amount (1+25 ml, 4+100 ml) or try the Balloon variant!',
+            kn: 'ಅದ್ಭುತ! ಫಲಿತಾಂಶ ಪಟ್ಟಿ ಮತ್ತು ಸಾರಾಂಶ ನೋಡಿ. ಬೇರೆ ಪ್ರಮಾಣ (1+25 ml, 4+100 ml) ಅಥವಾ ಬಲೂನ್ ಪ್ರಯೋಗ ಮಾಡಿ!',
+            both: 'Run recorded! Change amounts or attach Balloon for Step 5. / ಫಲಿತಾಂಶ ದಾಖಲಾಗಿದೆ! ಬೇರೆ ಪ್ರಮಾಣ ಅಥವಾ ಬಲೂನ್ ಪ್ರಯತ್ನಿಸಿ.'
+          }
+        },
+        {
+          badge: { en: 'Step 5 • Try It Yourself (Balloon)', kn: 'ಹಂತ 5 • ನೀವೇ ಮಾಡಿ ನೋಡಿ (ಬಲೂನ್)', both: 'Step 5 | ಹಂತ 5 (Balloon)' },
+          hint: {
+            en: 'Attach the Balloon to the jar mouth (with baking soda inside), then pour vinegar — watch CO₂ inflate the balloon!',
+            kn: 'ಜಾರ್‌ಗೆ ಬೇಕಿಂಗ್ ಸೋಡಾ ಹಾಕಿ ಬಲೂನ್ ಅಳವಡಿಸಿ, ನಂತರ ವಿನೆಗರ್ ಸೇರಿಸಿ — CO₂ ಅನಿಲದಿಂದ ಬಲೂನ್ ಉಬ್ಬುವುದನ್ನು ನೋಡಿ!',
+            both: 'Attach Balloon to jar mouth before adding vinegar to see CO₂ inflate it! / ಬಲೂನ್ ಅಳವಡಿಸಿ CO₂ ಉಬ್ಬುವಿಕೆಯನ್ನು ನೋಡಿ!'
+          }
+        }
+      ],
+      toasts: {
+        jarDry: { en: 'Jar is dry ✓', kn: 'ಜಾರ್ ಒಣಗಿದೆ ✓', both: 'Jar is dry ✓ / ಜಾರ್ ಒಣಗಿದೆ ✓' },
+        sodaAdded: { en: 'Added baking soda spoon', kn: 'ಬೇಕಿಂಗ್ ಸೋಡಾ ಚಮಚ ಸೇರಿಸಲಾಗಿದೆ', both: 'Baking soda added / ಸೋಡಾ ಸೇರಿಸಲಾಗಿದೆ' },
+        candleLit: { en: 'Candle is lit! Flame is steady.', kn: 'ಮೇಣದಬತ್ತಿ ಹೊತ್ತಿಕೊಂಡಿದೆ!', both: 'Candle lit! / ಮೇಣದಬತ್ತಿ ಹಚ್ಚಲಾಗಿದೆ!' },
+        needSodaFirst: { en: 'Add baking soda first (or pour vinegar anyway in Free mode).', kn: 'ಮೊದಲು ಬೇಕಿಂಗ್ ಸೋಡಾ ಸೇರಿಸಿ.', both: 'Add baking soda first / ಮೊದಲು ಸೋಡಾ ಹಾಕಿ' },
+        reactionStarted: { en: 'Fizzing! CO₂ gas bubbles forming — Jar feels cool!', kn: 'ಬುರುಗು ಉಂಟಾಗುತ್ತಿದೆ! CO₂ ಅನಿಲ — ಜಾರ್ ತಂಪಾಯಿತು!', both: 'Reaction active! Jar feels cool / ತಂಪಾಯಿತು!' },
+        pourReady: { en: 'Pour Gas ready! Drag jar over the candle.', kn: 'ಅನಿಲ ಸುರಿಯಲು ಸಿದ್ಧ! ಜಾರ್ ಅನ್ನು ಮೇಣದಬತ್ತಿ ಮೇಲೆ ಎಳೆಯಿರಿ.', both: 'Pour Gas ready! Drag jar to candle / ಜಾರ್ ಅನ್ನು ಮೇಣದಬತ್ತಿ ಬಳಿ ಎಳೆಯಿರಿ.' },
+        fingerGuard: { en: 'Finger guard active: keep liquid inside while pouring gas!', kn: 'ತಡೆ ಎಚ್ಚರಿಕೆ: ದ್ರವ ಬೀಳದಂತೆ ಅನಿಲ ಮಾತ್ರ ಸುರಿಯಿರಿ!', both: 'Keep liquid inside! Pour gas only / ದ್ರವ ಬೀಳದಂತೆ ಅನಿಲ ಸುರಿಯಿರಿ!' },
+        extinguished: { en: 'Flame extinguished! CO₂ is heavier than air.', kn: 'ಜ್ವಾಲೆ ನಂದಿತು! CO₂ ಗಾಳಿಗಿಂತ ಭಾರವಾಗಿದೆ.', both: 'Flame extinguished! CO₂ is heavier than air. / ಜ್ವಾಲೆ ನಂದಿತು! CO₂ ಗಾಳಿಗಿಂತ ಭಾರವಾಗಿದೆ.' },
+        balloonAttached: { en: 'Balloon attached to jar mouth!', kn: 'ಬಲೂನ್ ಜಾರ್ ಬಾಯಿಗೆ ಅಳವಡಿಸಲಾಗಿದೆ!', both: 'Balloon attached / ಬಲೂನ್ ಅಳವಡಿಸಲಾಗಿದೆ!' },
+        balloonInflated: { en: 'Balloon inflated by CO₂ gas!', kn: 'CO₂ ಅನಿಲದಿಂದ ಬಲೂನ್ ಉಬ್ಬಿತು!', both: 'Balloon inflated by CO₂! / CO₂ ನಿಂದ ಬಲೂನ್ ಉಬ್ಬಿತು!' },
+        quizUnlocked: { en: 'Quiz Unlocked! Test your knowledge.', kn: 'ಪ್ರಶ್ನೋತ್ತರ ತೆರೆಯಲಾಗಿದೆ!', both: 'Quiz Unlocked! / ಪ್ರಶ್ನೆಗಳು ತೆರೆಯಲಾಗಿದೆ!' },
+        paused: { en: 'Simulation Paused', kn: 'ಪ್ರಯೋಗ ವಿರಾಮಗೊಂಡಿದೆ', both: 'Paused / ವಿರಾಮ' },
+        resumed: { en: 'Simulation Resumed', kn: 'ಪ್ರಯೋಗ ಮುಂದುವರಿದಿದೆ', both: 'Resumed / ಮುಂದುವರಿದಿದೆ' },
+        needLightCandle: { en: 'Candle is unlit — Touch or drag the Matchstick next!', kn: 'ಮೇಣದಬತ್ತಿ ಹಚ್ಚಿಲ್ಲ — ಮುಂದೆ ಬೆಂಕಿಕಡ್ಡಿಯನ್ನು ಸ್ಪರ್ಶಿಸಿ ಅಥವಾ ಎಳೆಯಿರಿ!', both: 'Next: Touch or drag Matchstick to light candle! / ಮುಂದೆ: ಬೆಂಕಿಕಡ್ಡಿ ಸ್ಪರ್ಶಿಸಿ!' },
+        needGasFirst: { en: 'Glass Jar is dry ✓ — Next: Touch or drag Spoon (Baking Soda) & Vinegar!', kn: 'ಗಾಜಿನ ಜಾರ್ ಒಣಗಿದೆ ✓ — ಮುಂದೆ: ಅಡುಗೆ ಸೋಡಾ ಮತ್ತು ವಿನೆಗರ್ ಹಾಕಿ!', both: 'Jar is dry ✓ — Next: Add Baking Soda & Vinegar! / ಮುಂದೆ: ಸೋಡಾ ಮತ್ತು ವಿನೆಗರ್ ಹಾಕಿ!' },
+        pourGasNow: { en: 'CO₂ Gas ready! Drag or tap Jar to pour CO₂ onto the candle.', kn: 'CO₂ ಅನಿಲ ಸಿದ್ಧ! ಜ್ವಾಲೆ ನಂದಿಸಲು ಜಾರ್ ಅನ್ನು ಸ್ಪರ್ಶಿಸಿ ಅಥವಾ ಎಳೆಯಿರಿ.', both: 'CO₂ ready! Touch/drag Jar to candle! / ಜಾರ್ ಸ್ಪರ್ಶಿಸಿ ಅನಿಲ ಸುರಿಯಿರಿ!' },
+        nextVinegar: { en: 'Next: Touch or drag the Vinegar Bottle to start the reaction!', kn: 'ಮುಂದೆ: ಪ್ರತಿಕ್ರಿಯೆಗಾಗಿ ವಿನೆಗರ್ ಬಾಟಲಿಯನ್ನು ಸ್ಪರ್ಶಿಸಿ ಅಥವಾ ಎಳೆಯಿರಿ!', both: 'Next: Touch/drag Vinegar Bottle! / ಮುಂದೆ: ವಿನೆಗರ್ ಬಾಟಲಿ ಸ್ಪರ್ಶಿಸಿ!' },
+        nextPourJar: { en: 'Next: Touch or drag the Glass Jar onto the lit candle!', kn: 'ಮುಂದೆ: ಗಾಜಿನ ಜಾರ್ ಅನ್ನು ಮೇಣದಬತ್ತಿ ಬಳಿ ಎಳೆಯಿರಿ ಅಥವಾ ಸ್ಪರ್ಶಿಸಿ!', both: 'Next: Touch/drag Glass Jar to candle! / ಮುಂದೆ: ಜಾರ್ ಅನ್ನು ಮೇಣದಬತ್ತಿಗೆ ಬಾಗಿಸಿ!' },
+        scaleInfo: { en: 'Digital Weighing Scale — Tracks mass (g) of jar & reactants.', kn: 'ತೂಕದ ಯಂತ್ರ — ಜಾರ್ ಮತ್ತು ವಸ್ತುಗಳ ತೂಕವನ್ನು (g) ತೋರಿಸುತ್ತದೆ.', both: 'Weighing Scale (g) / ತೂಕದ ಯಂತ್ರ' },
+        clockInfo: { en: 'Observation Clock — Speed cycled!', kn: 'ವೀಕ್ಷಣಾ ಗಡಿಯಾರ — ವೇಗ ಬದಲಾಯಿಸಲಾಗಿದೆ!', both: 'Observation Clock speed updated! / ಗಡಿಯಾರ ವೇಗ ಬದಲಾಗಿದೆ!' }
+      },
+      table: {
+        title: { en: 'Live Observation & Results Table', kn: 'ಫಲಿತಾಂಶ ಗುರುತಿಸುವಿಕೆ ಪಟ್ಟಿ', both: 'Live Results Table | ಫಲಿತಾಂಶ ಪಟ್ಟಿ' },
+        cols: [
+          { en: '#', kn: 'ಕ್ರ.ಸಂ' },
+          { en: 'Reaction Amount (Baking Soda + Vinegar)', kn: 'ಪ್ರಯೋಗದ ಪ್ರಮಾಣ (ಸೋಡಾ + ವಿನೆಗರ್)' },
+          { en: 'Reaction Observation', kn: 'ಪ್ರತಿಕ್ರಿಯೆಯ ವೀಕ್ಷಣೆ' },
+          { en: 'Gas Feel (Cool/Warm)', kn: 'ಜಾರ್ ಅನುಭವ (ತಂಪು / ಬಿಸಿ)' },
+          { en: 'Candle Flame Result', kn: 'ಮೇಣದಬತ್ತಿ ಜ್ವಾಲೆ' },
+          { en: 'Time to Extinguish', kn: 'ನಂದಿದ ಸಮಯ' }
+        ],
+        rowLabels: { small: { en: '1 + 25 ml', kn: '1 + 25 ml' }, medium: { en: '2 + 50 ml', kn: '2 + 50 ml' }, balloon: { en: 'Balloon attached', kn: 'ಬಲೂನ್ ಅಳವಡಿಸಿದಾಗ (ಐಚ್ಛಿಕ)' }, large: { en: '4 + 100 ml', kn: '4 + 100 ml' } },
+        obsBubbles: { en: 'Bubbles formed', kn: 'ಬುರುಗು ಉಂಟಾಯಿತು' },
+        obsBalloon: { en: 'Bubbles + Balloon inflated', kn: 'ಬುರುಗು + ಬಲೂನ್ ಉಬ್ಬಿತು' },
+        feelCool: { en: 'Cool (Endothermic)', kn: 'ಸ್ವಲ್ಪ ತಂಪಾಯಿತು' },
+        flameOut: { en: 'Extinguished', kn: 'ನಂದಿಹೋಯಿತು' },
+        flameNA: { en: 'Sealed (Gas captured)', kn: 'ಬಲೂನ್‌ನಲ್ಲಿ ಸಂಗ್ರಹ' }
+      },
+      resultBox: {
+        title: { en: 'Experiment Conclusion', kn: 'ಪ್ರಯೋಗದ ಫಲಿತಾಂಶ', both: 'Experiment Conclusion | ಪ್ರಯೋಗದ ಫಲಿತಾಂಶ' },
+        body: {
+          en: 'CO₂ gas is produced when baking soda reacts with vinegar. It is heavier than air, so it can be poured to extinguish a flame — just like a fire extinguisher!',
+          kn: 'ಬೇಕಿಂಗ್ ಸೋಡಾ ಮತ್ತು ವಿನೆಗರ್ ಪ್ರತಿಕ್ರಿಯಿಸಿ CO₂ ಅನಿಲ ಉತ್ಪಾದಿಸುತ್ತದೆ. ಇದು ಗಾಳಿಗಿಂತ ಭಾರವಾಗಿರುವುದರಿಂದ ಜ್ವಾಲೆಯನ್ನು ನಂದಿಸಬಹುದು — ಅಗ್ನಿಶಾಮಕ ಯಂತ್ರದಂತೆ!',
+          both: 'CO₂ gas is produced when baking soda reacts with vinegar. It is heavier than air, so it can be poured to extinguish a flame — just like a fire extinguisher! (ಬೇಕಿಂಗ್ ಸೋಡಾ ಮತ್ತು ವಿನೆಗರ್ ಪ್ರತಿಕ್ರಿಯಿಸಿ CO₂ ಅನಿಲ ಉತ್ಪಾದಿಸುತ್ತದೆ. ಇದು ಗಾಳಿಗಿಂತ ಭಾರವಾಗಿರುವುದರಿಂದ ಜ್ವಾಲೆಯನ್ನು ನಂದಿಸಬಹುದು!)'
+        },
+        openQuiz: { en: 'Take 5-Question Quiz ▶', kn: 'ಪ್ರಶ್ನೋತ್ತರ ಪ್ರಾರಂಭಿಸಿ ▶', both: 'Open Quiz / ಪ್ರಶ್ನೆಗಳು ▶' },
+        close: { en: 'Close', kn: 'ಮುಚ್ಚಿ', both: 'Close / ಮುಚ್ಚಿ' }
+      },
+      quiz: {
+        title: { en: 'Worksheet Quiz (5 Questions)', kn: 'ಪ್ರಶ್ನೆಗಳು (5 ಬಹು ಆಯ್ಕೆ ಪ್ರಶ್ನೆಗಳು)', both: 'Quiz | ಪ್ರಶ್ನೆಗಳು' },
+        lockedToast: { en: 'Complete at least 1 successful candle extinguish first to unlock the quiz!', kn: 'ಪ್ರಶ್ನೆಗಳನ್ನು ತೆರೆಯಲು ಕನಿಷ್ಠ ಒಂದು ಬಾರಿ ಮೇಣದಬತ್ತಿ ನಂದಿಸುವ ಪ್ರಯೋಗ ಪೂರ್ಣಗೊಳಿಸಿ!', both: 'Extinguish the candle once to unlock the Quiz! / ಮೊದಲು ಜ್ವಾಲೆ ನಂದಿಸಿ!' },
+        retry: { en: 'Retry Quiz', kn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', both: 'Retry / ಮತ್ತೆ ಮಾಡಿ' },
+        done: { en: 'Close', kn: 'ಮುಚ್ಚಿ', both: 'Close / ಮುಚ್ಚಿ' },
+        scoreLabel: { en: 'Score', kn: 'ಅಂಕಗಳು', both: 'Score / ಅಂಕಗಳು' },
+        questions: [
+          {
+            qEn: '1. Which gas is released in the bubbles when baking soda and vinegar are mixed?',
+            qKn: '1. ಬೇಕಿಂಗ್ ಸೋಡಾ ಮತ್ತು ವಿನೆಗರ್ ಸೇರಿಸಿದಾಗ ಉಂಟಾದ ಬುರುಗಿನಲ್ಲಿ ಯಾವ ಅನಿಲ ಬಿಡುಗಡೆಯಾಯಿತು?',
+            optsEn: ['a) Oxygen', 'b) Carbon Dioxide', 'c) Hydrogen', 'd) Nitrogen'],
+            optsKn: ['a) ಆಮ್ಲಜನಕ (Oxygen)', 'b) ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್ (CO₂)', 'c) ಹೈಡ್ರೋಜನ್ (Hydrogen)', 'd) ನೈಟ್ರೋಜನ್ (Nitrogen)'],
+            ans: 1
+          },
+          {
+            qEn: '2. Why did the candle go out even though no liquid was poured?',
+            qKn: '2. ಜಾರ್‌ನಿಂದ ದ್ರವವನ್ನು ಸುರಿಯದಿದ್ದರೂ ಮೇಣದಬತ್ತಿ ಏಕೆ ನಂದಿಹೋಯಿತು?',
+            optsEn: ['a) The jar blocked air', 'b) CO₂ gas flowed down and displaced oxygen'],
+            optsKn: ['a) ಜಾರ್ ಗಾಳಿಯನ್ನು ತಡೆದಿದ್ದರಿಂದ', 'b) CO₂ ಅನಿಲ ಕೆಳಗೆ ಹರಿದು ಆಮ್ಲಜನಕವನ್ನು ಸ್ಥಳಾಂತರಿಸಿದ್ದರಿಂದ'],
+            ans: 1
+          },
+          {
+            qEn: '3. How does this experiment prove CO₂ is heavier than air?',
+            qKn: '3. ಈ ಪ್ರಯೋಗವು CO₂ ಅನಿಲವು ಗಾಳಿಗಿಂತ ಭಾರವಾಗಿದೆ ಎಂಬುದನ್ನು ಹೇಗೆ ಸಾಬೀತುಪಡಿಸುತ್ತದೆ?',
+            optsEn: ['a) The gas flowed downward onto the flame', 'b) The gas changed color'],
+            optsKn: ['a) ಅನಿಲವು ಕೆಳಮುಖವಾಗಿ ಜ್ವಾಲೆಯ ಮೇಲೆ ಹರಿಯಿತು', 'b) ಅನಿಲದ ಬಣ್ಣ ಬದಲಾಯಿತು'],
+            ans: 0
+          },
+          {
+            qEn: '4. Is the reaction between baking soda and vinegar a mixture or a chemical reaction? Why?',
+            qKn: '4. ಬೇಕಿಂಗ್ ಸೋಡಾ ಮತ್ತು ವಿನೆಗರ್ ನಡುವಿನ ಕ್ರಿಯೆಯು ಮಿಶ್ರಣವೇ ಅಥವಾ ರಾಸಾಯನಿಕ ಸಂಯೋಗದ ಪ್ರತಿಕ್ರಿಯೆಯೇ? ಏಕೆ?',
+            optsEn: ['a) Mixture – no new substance', 'b) Chemical reaction – new gas (CO₂) is formed'],
+            optsKn: ['a) ಮಿಶ್ರಣ – ಹೊಸ ವಸ್ತು ಉಂಟಾಗಲಿಲ್ಲ', 'b) ರಾಸಾಯನಿಕ ಪ್ರತಿಕ್ರಿಯೆ – ಹೊಸ ಅನಿಲ (CO₂) ಉತ್ಪಾದನೆಯಾಯಿತು'],
+            ans: 1
+          },
+          {
+            qEn: '5. How is this principle used in fire extinguishers in tall buildings?',
+            qKn: '5. ದೊಡ್ಡ ಕಟ್ಟಡಗಳಲ್ಲಿ ಬೆಂಕಿ ಆರಿಸಲು ಬಳಸುವ ಅಗ್ನಿಶಾಮಕ ಯಂತ್ರಗಳಲ್ಲಿ (Fire Extinguisher) ಈ ತತ್ವವನ್ನು ಹೇಗೆ ಬಳಸುತ್ತಾರೆ?',
+            optsEn: ['a) CO₂ smothers the fire by displacing oxygen', 'b) CO₂ heats up the room air'],
+            optsKn: ['a) CO₂ ಆಮ್ಲಜನಕವನ್ನು ಸ್ಥಳಾಂತರಿಸಿ ಬೆಂಕಿಯನ್ನು ಆರಿಸುತ್ತದೆ', 'b) CO₂ ಕೋಣೆಯ ಗಾಳಿಯನ್ನು ಬಿಸಿ ಮಾಡುತ್ತದೆ'],
+            ans: 0
+          }
+        ]
+      },
+      help: {
+        title: { en: 'How to Perform the Experiment', kn: 'ಪ್ರಯೋಗ ಮಾಡುವ ವಿಧಾನ', both: 'How to Perform | ಮಾಡುವ ವಿಧಾನ' },
+        close: { en: 'Got it', kn: 'ಸರಿ', both: 'Got it / ಸರಿ' },
+        steps: [
+          { en: '1. Preparation: Drag the Measuring Spoon into the dry Glass Jar (2 spoons for 2+50 ml). Drag the Matchstick to the Candle wick to light it.', kn: '1. ಸಿದ್ಧತೆ: ಅಳತೆ ಚಮಚವನ್ನು ಎಳೆದು ಒಣಗಿರುವ ಗಾಜಿನ ಜಾರ್‌ಗೆ ಅಡುಗೆ ಸೋಡಾ ಹಾಕಿ. ನಂತರ ಬೆಂಕಿಕಡ್ಡಿಯನ್ನು ಎಳೆದು ಮೇಣದಬತ್ತಿ ಹಚ್ಚಿರಿ.' },
+          { en: '2. Reaction: Drag the Vinegar Bottle over the jar to pour 50 ml. Observe bubbling fizz, the cool endothermic glow ("Jar feels cool"), and the CO₂ cloud.', kn: '2. ಪ್ರತಿಕ್ರಿಯೆ: ವಿನೆಗರ್ ಬಾಟಲಿಯನ್ನು ಜಾರ್ ಮೇಲೆ ಎಳೆದು ಸುರಿಯಿರಿ. ಬುರುಗು, ಜಾರ್ ತಂಪಾಗುವ ಅನುಭವ ಮತ್ತು CO₂ ಅನಿಲದ ಮೋಡವನ್ನು ಗಮನಿಸಿ.' },
+          { en: '3. Pour Gas: Drag the Glass Jar toward the lit candle. The jar tilts automatically without spilling liquid—watch heavy CO₂ flow downward and extinguish the flame!', kn: '3. ಅನಿಲ ಸುರಿಯುವಿಕೆ: ಜಾರ್ ಅನ್ನು ಉರಿಯುತ್ತಿರುವ ಮೇಣದಬತ್ತಿಯ ಬಳಿ ಎಳೆಯಿರಿ. ದ್ರವ ಬೀಳದಂತೆ ಜಾರ್ ಬಾಗಿ CO₂ ಅನಿಲ ಕೆಳಗೆ ಹರಿದು ಜ್ವಾಲೆಯನ್ನು ನಂದಿಸುತ್ತದೆ!' },
+          { en: '4. Repeat & Balloon Variant: Switch reactant amounts (1+25 ml, 2+50 ml, 4+100 ml) or attach the Balloon before pouring vinegar to see CO₂ inflate it.', kn: '4. ಪುನರಾವರ್ತನೆ ಮತ್ತು ಬಲೂನ್: ಪ್ರಮಾಣವನ್ನು ಬದಲಾಯಿಸಿ (1+25 ml, 4+100 ml) ಅಥವಾ ವಿನೆಗರ್ ಹಾಕುವ ಮೊದಲು ಬಲೂನ್ ಅಳವಡಿಸಿ ಪರೀಕ್ಷಿಸಿ.' }
+        ]
+      }
+    };
+
+    const PRESETS = {
+      small: { spoons: 1, vinegarMl: 25, gasIntensity: 0.72, extinguishTime: 2.3, balloonScale: 0.72 },
+      medium: { spoons: 2, vinegarMl: 50, gasIntensity: 1.0, extinguishTime: 1.6, balloonScale: 1.0 },
+      large: { spoons: 4, vinegarMl: 100, gasIntensity: 1.38, extinguishTime: 1.1, balloonScale: 1.32 }
+    };
+
+    const state = {
+      started: false, lang: 'both', mode: 'guided', preset: 'medium',
+      labelsVisible: true, uiHidden: false, paused: false, speedMultiplier: 1, stepIndex: 0,
+      jarDryConfirmed: false, spoonsAdded: 0, vinegarMlAdded: 0, candleLit: false,
+      candleExtinguishedOnce: false, balloonAttached: false, balloonInflation: 0, targetBalloonInflation: 0,
+      reactionActive: false, reactionProgress: 0, gasLevel: 0, coolness: 0, cloudiness: 0,
+      pouringGasActive: false, autoPourActive: false, pourReadyNotified: false, balloonRecordedThisRun: false,
+      pourExposure: 0, timerRunning: false, timerElapsed: 0, quizUnlocked: false, quizAnswers: {},
+      resultsData: {
+        small: { completed: false, obs: null, feel: null, flame: null, time: null },
+        medium: { completed: false, obs: null, feel: null, flame: null, time: null },
+        balloon: { completed: false, obs: null, feel: null, flame: null, time: null },
+        large: { completed: false, obs: null, feel: null, flame: null, time: null }
+      }
+    };
+
+    function t(obj, sep = ' / ') {
+      if (!obj) return '';
+      if (typeof obj === 'string') return obj;
+      if (state.lang === 'en') return obj.en ?? '';
+      if (state.lang === 'kn') return obj.kn ?? obj.en ?? '';
+      if (obj.both) return obj.both;
+      return obj.en && obj.kn ? `${obj.en}${sep}${obj.kn}` : (obj.en || obj.kn || '');
+    }
+
+    // Three.js Renderer, Scene, Camera, OrbitControls, Bloom
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c1426);
+    scene.fog = new THREE.FogExp2(0x0c1426, 0.032);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0.15, 4.35, 7.75);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0.95, 0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true; controls.dampingFactor = 0.07;
+    controls.minDistance = 4.2; controls.maxDistance = 13.5;
+    controls.minPolarAngle = 0.22; controls.maxPolarAngle = Math.PI * 0.47;
+    controls.update();
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.24, 0.5, 0.86));
+    composer.addPass(new OutputPass());
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    keyLight.position.set(4.5, 8.5, 5.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(keyLight.shadow.camera, { near: 1, far: 22, left: -6, right: 6, top: 6, bottom: -6 });
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rimLight.position.set(-5.5, 4.5, -4.5);
+    scene.add(rimLight);
+
+    function makeBenchTexture() {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1f2937'; ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = 'rgba(148,163,184,0.08)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 512; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 2); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeGlowSpriteTex(inner, outer) {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, inner); g.addColorStop(0.45, outer); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeLabelTex(bg, border, title, sub1, sub2, fg) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = border; ctx.lineWidth = 10; ctx.strokeRect(10, 10, 492, 236);
+      ctx.fillStyle = fg; ctx.textAlign = 'center';
+      ctx.font = 'bold 44px Inter, sans-serif'; ctx.fillText(title, 256, 95);
+      ctx.font = '600 25px Inter, sans-serif'; ctx.fillText(sub1, 256, 145);
+      ctx.font = '600 24px Noto Sans Kannada, sans-serif'; ctx.fillText(sub2, 256, 195);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Lab Bench
+    const benchTop = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.28, 6.2), new THREE.MeshStandardMaterial({ map: makeBenchTexture(), roughness: 0.42, metalness: 0.12 }));
+    benchTop.position.set(0, -0.14, 0); benchTop.receiveShadow = true; scene.add(benchTop);
+    const benchTrim = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.08, 6.3), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.35 }));
+    benchTrim.position.set(0, -0.29, 0); scene.add(benchTrim);
+    const jarMatPad = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.98, 0.02, 48), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
+    jarMatPad.position.set(0, 0.01, 0); jarMatPad.receiveShadow = true; scene.add(jarMatPad);
+
+    // Interactive Registry & Drop Rings
+    const interactiveObjects = [];
+    const hitInvisibleMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    function registerInteractive(id, group, homePos, hitRadius, hitOffsetY, highlightMeshes, options = {}) {
+      const hitMesh = new THREE.Mesh(new THREE.SphereGeometry(hitRadius, 14, 10), hitInvisibleMat);
+      hitMesh.position.set(0, hitOffsetY, 0); hitMesh.userData.interactiveId = id;
+      group.add(hitMesh);
+      const ringGeo = new THREE.RingGeometry(hitRadius * 0.65, hitRadius * 0.82, 40);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+      const focusRing = new THREE.Mesh(ringGeo, ringMat);
+      focusRing.position.set(0, 0.03 - homePos.y, 0);
+      group.add(focusRing);
+      const entry = {
+        id, group, homePos: homePos.clone(), hitMesh, highlightMeshes, focusRing,
+        draggable: options.draggable ?? true,
+        labelOffsetY: options.labelOffsetY ?? (hitOffsetY + hitRadius * 0.85),
+        blinkTimer: 0, hovered: false, dragging: false
+      };
+      interactiveObjects.push(entry);
+      return entry;
+    }
+
+    function createDropRing(colorHex, radius, pos) {
+      const geo = new THREE.RingGeometry(radius * 0.82, radius, 48); geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+      mesh.position.copy(pos); scene.add(mesh);
+      return mesh;
+    }
+    const jarDropRing = createDropRing(0x38bdf8, 0.72, new THREE.Vector3(0, 1.82, 0));
+    const candleDropRing = createDropRing(0xf59e0b, 0.56, new THREE.Vector3(2.25, 0.92, 0.15));
+    const pourTargetRing = createDropRing(0x10b981, 0.92, new THREE.Vector3(1.55, 0.72, 0.15));
+
+    // 1. Central Glass Jar
+    const jarHome = new THREE.Vector3(0, 0, 0);
+    const jarGroup = new THREE.Group(); jarGroup.position.copy(jarHome); scene.add(jarGroup);
+    const jarPts = [
+      [0, 0.02], [0.62, 0.02], [0.66, 0.12], [0.66, 1.32], [0.50, 1.56], [0.46, 1.76],
+      [0.51, 1.78], [0.51, 1.83], [0.43, 1.83], [0.43, 1.54], [0.61, 1.30], [0.61, 0.07], [0, 0.07]
+    ].map(([x, y]) => new THREE.Vector2(x, y));
+    const jarGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0.02,
+      transmission: 0.75, ior: 1.48, clearcoat: 1.0, depthWrite: false, side: THREE.DoubleSide
+    });
+    const jarMesh = new THREE.Mesh(new THREE.LatheGeometry(jarPts, 48), jarGlassMat);
+    jarMesh.castShadow = true; jarGroup.add(jarMesh);
+
+    const coolRimGeo = new THREE.TorusGeometry(0.64, 0.025, 16, 48); coolRimGeo.rotateX(Math.PI / 2);
+    const coolRimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0, transparent: true, opacity: 0 });
+    [0.25, 0.85].forEach((y) => { const r = new THREE.Mesh(coolRimGeo, coolRimMat); r.position.y = y; jarGroup.add(r); });
+
+    const sodaMoundMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.92 });
+    const sodaMound = new THREE.Mesh(new THREE.SphereGeometry(0.56, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), sodaMoundMat);
+    sodaMound.position.y = 0.06; sodaMound.scale.set(0.001, 0.001, 0.001); sodaMound.visible = false; jarGroup.add(sodaMound);
+
+    const liquidGeo = new THREE.CylinderGeometry(0.58, 0.58, 1.0, 36); liquidGeo.translate(0, 0.5, 0);
+    const liquidMat = new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.55, roughness: 0.12, transmission: 0.45, ior: 1.33, depthWrite: false });
+    const jarLiquid = new THREE.Mesh(liquidGeo, liquidMat);
+    jarLiquid.position.y = 0.07; jarLiquid.scale.set(1, 0.001, 1); jarLiquid.visible = false; jarGroup.add(jarLiquid);
+
+    const gasTex = makeGlowSpriteTex('rgba(224,242,254,0.68)', 'rgba(125,211,252,0.18)');
+    const gasPuffs = Array.from({ length: 18 }, () => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gasTex, transparent: true, opacity: 0, depthWrite: false }));
+      sp.position.set((Math.random() - 0.5) * 0.48, 0.55 + Math.random() * 0.85, (Math.random() - 0.5) * 0.48);
+      sp.scale.setScalar(0.55 + Math.random() * 0.35);
+      sp.userData = { basePos: sp.position.clone(), phase: Math.random() * Math.PI * 2 };
+      jarGroup.add(sp);
+      return sp;
+    });
+
+    const fingerGuardMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.4, transparent: true, opacity: 0 });
+    const fingerGuardMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.32), fingerGuardMat);
+    fingerGuardMesh.position.set(0.46, 1.84, 0); jarGroup.add(fingerGuardMesh);
+    registerInteractive('jar', jarGroup, jarHome, 0.95, 0.95, [jarMesh], { labelOffsetY: 2.15 });
+
+    // 2. Baking Soda Bowl + Canister + Draggable Spoon
+    const bowlPos = new THREE.Vector3(-2.55, 0, 0.72);
+    const bowlGroup = new THREE.Group(); bowlGroup.position.copy(bowlPos); scene.add(bowlGroup);
+    const bowlPts = [[0, 0.02], [0.42, 0.02], [0.62, 0.35], [0.64, 0.48], [0.58, 0.48], [0.55, 0.34], [0.38, 0.08], [0, 0.08]].map(([x, y]) => new THREE.Vector2(x, y));
+    const bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 36), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.32, metalness: 0.1 }));
+    bowlMesh.castShadow = true; bowlMesh.receiveShadow = true; bowlGroup.add(bowlMesh);
+    const bowlPowder = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), sodaMoundMat);
+    bowlPowder.scale.set(1, 0.42, 1); bowlPowder.position.y = 0.22; bowlGroup.add(bowlPowder);
+    const canMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.82, 28), new THREE.MeshStandardMaterial({ map: makeLabelTex('#1d4ed8', '#93c5fd', 'BAKING SODA', 'NaHCO₃ • Sodium Bicarbonate', 'ಅಡುಗೆ ಸೋಡಾ', '#ffffff'), roughness: 0.45 }));
+    canMesh.position.set(-0.62, 0.42, -0.52); canMesh.castShadow = true; bowlGroup.add(canMesh);
+    const canLid = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 28), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 }));
+    canLid.position.set(-0.62, 0.85, -0.52); bowlGroup.add(canLid);
+    registerInteractive('bowl', bowlGroup, bowlPos, 0.8, 0.38, [bowlMesh, canMesh], { draggable: false, labelOffsetY: 1.05 });
+
+    const spoonHome = new THREE.Vector3(-2.35, 0.36, 0.78);
+    const spoonGroup = new THREE.Group(); spoonGroup.position.copy(spoonHome); spoonGroup.rotation.z = -0.24; scene.add(spoonGroup);
+    const spoonMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.28, metalness: 0.25 });
+    const spoonHandle = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.1), spoonMat); spoonHandle.position.x = -0.35; spoonHandle.castShadow = true; spoonGroup.add(spoonHandle);
+    const spoonCup = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), spoonMat); spoonCup.position.set(0.16, 0.02, 0); spoonCup.castShadow = true; spoonGroup.add(spoonCup);
+    const spoonPowder = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), sodaMoundMat); spoonPowder.position.set(0.16, 0.02, 0); spoonGroup.add(spoonPowder);
+    registerInteractive('spoon', spoonGroup, spoonHome, 0.65, 0.1, [spoonHandle, spoonCup], { labelOffsetY: 0.68 });
+
+    // 3. Vinegar Bottle (50 ml) + Pour Stream
+    const vinegarHome = new THREE.Vector3(-2.55, 0, -1.05);
+    const vinegarGroup = new THREE.Group(); vinegarGroup.position.copy(vinegarHome); scene.add(vinegarGroup);
+    const vPts = [[0, 0.01], [0.42, 0.01], [0.44, 0.08], [0.44, 1.05], [0.22, 1.38], [0.17, 1.62], [0.21, 1.65], [0.14, 1.65], [0.14, 1.36], [0.39, 1.02], [0.39, 0.06], [0, 0.06]].map(([x, y]) => new THREE.Vector2(x, y));
+    const vBottleMesh = new THREE.Mesh(new THREE.LatheGeometry(vPts, 36), new THREE.MeshPhysicalMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.42, roughness: 0.08, transmission: 0.68, ior: 1.46, depthWrite: false }));
+    vBottleMesh.castShadow = true; vinegarGroup.add(vBottleMesh);
+    const vLiquidMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.92, 28), new THREE.MeshPhysicalMaterial({ color: 0xfde68a, transparent: true, opacity: 0.62, roughness: 0.1 }));
+    vLiquidMesh.position.y = 0.52; vinegarGroup.add(vLiquidMesh);
+    const vLabelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.445, 0.445, 0.56, 32, 1, true, -Math.PI * 0.45, Math.PI * 0.9), new THREE.MeshStandardMaterial({ map: makeLabelTex('#fef3c7', '#d97706', 'VINEGAR', 'Acetic Acid • 50 ml Scale', 'ವಿನೆಗರ್ (ಅಸಿಟಿಕ್ ಆಮ್ಲ)', '#92400e'), roughness: 0.55, side: THREE.DoubleSide }));
+    vLabelMesh.position.y = 0.58; vLabelMesh.rotation.y = Math.PI * 0.15; vinegarGroup.add(vLabelMesh);
+    registerInteractive('vinegar', vinegarGroup, vinegarHome, 0.78, 0.85, [vBottleMesh, vLabelMesh], { labelOffsetY: 1.9 });
+
+    const pourStreamCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.7, 2.25, 0), new THREE.Vector3(-0.35, 2.15, 0), new THREE.Vector3(-0.08, 1.85, 0), new THREE.Vector3(0, 0.45, 0)]);
+    const pourStreamMesh = new THREE.Mesh(new THREE.TubeGeometry(pourStreamCurve, 24, 0.032, 10, false), new THREE.MeshPhysicalMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78, roughness: 0.08 }));
+    pourStreamMesh.visible = false; scene.add(pourStreamMesh);
+
+    // 4. Candle in Holder + Matchstick + Flame
+    const candleHome = new THREE.Vector3(2.25, 0, 0.15);
+    const candleGroup = new THREE.Group(); candleGroup.position.copy(candleHome); scene.add(candleGroup);
+    const holderMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.65 });
+    const holderBase = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.54, 0.1, 32), holderMat); holderBase.position.y = 0.05; holderBase.castShadow = true; holderBase.receiveShadow = true; candleGroup.add(holderBase);
+    const holderRim = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.03, 12, 32), holderMat); holderRim.rotation.x = Math.PI / 2; holderRim.position.y = 0.11; candleGroup.add(holderRim);
+    const candleWax = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.23, 0.76, 28), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 })); candleWax.position.y = 0.48; candleWax.castShadow = true; candleGroup.add(candleWax);
+    const wickMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })); wickMesh.position.y = 0.91; candleGroup.add(wickMesh);
+
+    const flameGroup = new THREE.Group(); flameGroup.position.set(0, 1.02, 0); flameGroup.visible = false; candleGroup.add(flameGroup);
+    const outerFlameMat = new THREE.SpriteMaterial({ map: makeGlowSpriteTex('rgba(255,245,180,1)', 'rgba(249,115,22,0.55)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const outerFlame = new THREE.Sprite(outerFlameMat); outerFlame.scale.set(0.32, 0.52, 1); flameGroup.add(outerFlame);
+    const innerFlame = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowSpriteTex('rgba(255,255,255,1)', 'rgba(253,224,71,0.75)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    innerFlame.scale.set(0.14, 0.28, 1); innerFlame.position.y = -0.04; flameGroup.add(innerFlame);
+    const flameLight = new THREE.PointLight(0xff9d2e, 0, 6.5, 1.6); flameLight.position.set(0, 0.12, 0); flameGroup.add(flameLight);
+    registerInteractive('candle', candleGroup, candleHome, 0.72, 0.55, [holderBase, candleWax], { draggable: false, labelOffsetY: 1.45 });
+
+    const matchboxGroup = new THREE.Group(); matchboxGroup.position.set(3.25, 0.11, 0.95);
+    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.42), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.65 })); boxMesh.castShadow = true; matchboxGroup.add(boxMesh);
+    const striker = new THREE.Mesh(new THREE.BoxGeometry(0.625, 0.14, 0.04), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 })); striker.position.z = 0.2; matchboxGroup.add(striker);
+    scene.add(matchboxGroup);
+
+    const matchHome = new THREE.Vector3(3.15, 0.26, 0.95);
+    const matchGroup = new THREE.Group(); matchGroup.position.copy(matchHome); matchGroup.rotation.z = -0.15; scene.add(matchGroup);
+    const matchStick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 10), new THREE.MeshStandardMaterial({ color: 0xe7c697, roughness: 0.75 })); matchStick.rotation.z = Math.PI / 2; matchStick.castShadow = true; matchGroup.add(matchStick);
+    const matchHead = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 })); matchHead.position.x = -0.32; matchGroup.add(matchHead);
+    const matchTipFlame = new THREE.Sprite(outerFlameMat.clone()); matchTipFlame.scale.set(0.18, 0.28, 1); matchTipFlame.position.set(-0.34, 0.12, 0); matchTipFlame.visible = false; matchGroup.add(matchTipFlame);
+    registerInteractive('match', matchGroup, matchHome, 0.62, 0.05, [matchStick, matchHead], { labelOffsetY: 0.55 });
+
+    // 5. Balloon (Bench + Attached to Jar)
+    const balloonHome = new THREE.Vector3(-1.25, 0.16, 1.65);
+    const balloonGroup = new THREE.Group(); balloonGroup.position.copy(balloonHome); scene.add(balloonGroup);
+    const balloonMat = new THREE.MeshPhysicalMaterial({ color: 0xef4444, roughness: 0.28, metalness: 0.05, clearcoat: 0.45 });
+    const balloonBody = new THREE.Mesh(new THREE.SphereGeometry(0.32, 28, 22), balloonMat); balloonBody.scale.set(0.95, 0.48, 1.15); balloonBody.castShadow = true; balloonGroup.add(balloonBody);
+    const balloonNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.14, 18), balloonMat); balloonNeck.position.set(0, -0.1, 0.34); balloonNeck.rotation.x = Math.PI / 2.2; balloonGroup.add(balloonNeck);
+
+    const attachedBalloonGroup = new THREE.Group(); attachedBalloonGroup.position.set(0, 1.83, 0); attachedBalloonGroup.visible = false; jarGroup.add(attachedBalloonGroup);
+    const attNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.14, 28), balloonMat); attNeck.position.y = 0.04; attachedBalloonGroup.add(attNeck);
+    const attBulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), balloonMat); attBulb.position.y = 0.25; attBulb.scale.set(0.55, 0.35, 0.55); attBulb.castShadow = true; attachedBalloonGroup.add(attBulb);
+    registerInteractive('balloon', balloonGroup, balloonHome, 0.65, 0.1, [balloonBody], { labelOffsetY: 0.55 });
+
+    // 6. Digital Weighing Scale
+    const scaleHome = new THREE.Vector3(-0.75, 0, -1.95);
+    const scaleGroup = new THREE.Group(); scaleGroup.position.copy(scaleHome); scene.add(scaleGroup);
+    const scaleBase = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.18, 1.38), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.2 })); scaleBase.position.y = 0.09; scaleBase.castShadow = true; scaleBase.receiveShadow = true; scaleGroup.add(scaleBase);
+    const scalePan = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.04, 32), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 })); scalePan.position.set(0, 0.2, -0.08); scalePan.receiveShadow = true; scaleGroup.add(scalePan);
+    const scaleCanvas = document.createElement('canvas'); scaleCanvas.width = 256; scaleCanvas.height = 96;
+    const scaleCtx = scaleCanvas.getContext('2d'); const scaleTex = new THREE.CanvasTexture(scaleCanvas); scaleTex.colorSpace = THREE.SRGBColorSpace;
+    const scaleScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.22), new THREE.MeshBasicMaterial({ map: scaleTex })); scaleScreen.position.set(0, 0.182, 0.52); scaleScreen.rotation.x = -Math.PI / 2.6; scaleGroup.add(scaleScreen);
+    function updateScaleLCD() {
+      const mass = (145.0 + state.spoonsAdded * 5.0 + state.vinegarMlAdded * 1.01 - (state.balloonAttached ? 0 : state.gasLevel * 1.4)).toFixed(1);
+      scaleCtx.fillStyle = '#064e3b'; scaleCtx.fillRect(0, 0, 256, 96);
+      scaleCtx.fillStyle = '#6ee7b7'; scaleCtx.font = 'bold 42px monospace'; scaleCtx.textAlign = 'right'; scaleCtx.fillText(`${mass} g`, 236, 62);
+      scaleCtx.font = '600 18px Inter, sans-serif'; scaleCtx.textAlign = 'left'; scaleCtx.fillStyle = '#a7f3d0'; scaleCtx.fillText('MASS', 16, 28);
+      scaleTex.needsUpdate = true;
+    }
+    updateScaleLCD();
+    registerInteractive('scale', scaleGroup, scaleHome, 0.78, 0.22, [scaleBase, scalePan], { draggable: false, labelOffsetY: 0.62 });
+
+    // 7. Observation Clock / Fast-Forward Timer
+    const clockHome = new THREE.Vector3(1.55, 0, -1.9);
+    const clockGroup = new THREE.Group(); clockGroup.position.copy(clockHome); clockGroup.rotation.y = -0.22; scene.add(clockGroup);
+    const clockStand = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.74, 0.24), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.35 })); clockStand.position.y = 0.37; clockStand.castShadow = true; clockGroup.add(clockStand);
+    const clockCanvas = document.createElement('canvas'); clockCanvas.width = 256; clockCanvas.height = 144;
+    const clockCtx = clockCanvas.getContext('2d'); const clockTex = new THREE.CanvasTexture(clockCanvas); clockTex.colorSpace = THREE.SRGBColorSpace;
+    const clockFace = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.56), new THREE.MeshBasicMaterial({ map: clockTex })); clockFace.position.set(0, 0.39, 0.125); clockGroup.add(clockFace);
+    function updateClockFace() {
+      clockCtx.fillStyle = '#0f172a'; clockCtx.fillRect(0, 0, 256, 144);
+      clockCtx.strokeStyle = state.timerRunning ? '#10b981' : '#38bdf8'; clockCtx.lineWidth = 4; clockCtx.strokeRect(4, 4, 248, 136);
+      clockCtx.fillStyle = '#94a3b8'; clockCtx.font = 'bold 18px Inter, sans-serif'; clockCtx.textAlign = 'left';
+      clockCtx.fillText(state.paused ? 'PAUSED' : `SPEED ${state.speedMultiplier}x`, 16, 30);
+      clockCtx.fillStyle = '#fde68a'; clockCtx.font = 'bold 52px monospace'; clockCtx.textAlign = 'center'; clockCtx.fillText(`${state.timerElapsed.toFixed(1)}s`, 128, 96);
+      clockCtx.fillStyle = '#38bdf8'; clockCtx.font = '600 15px Inter, sans-serif'; clockCtx.fillText('TAP TO CYCLE SPEED', 128, 126);
+      clockTex.needsUpdate = true;
+    }
+    updateClockFace();
+    registerInteractive('clock', clockGroup, clockHome, 0.72, 0.38, [clockStand], { draggable: false, labelOffsetY: 0.92 });
+
+    // Pooled Particle Systems
+    const MAX_POWDER = 120;
+    const powderInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 6, 6), sodaMoundMat, MAX_POWDER);
+    powderInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(powderInst);
+    const powderParticles = Array.from({ length: MAX_POWDER }, () => ({ active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), scale: 1 }));
+    function spawnPowderBurst(origin, count = 48) {
+      let n = 0;
+      for (const p of powderParticles) if (!p.active) {
+        p.active = true; p.pos.set(origin.x + (Math.random() - 0.5) * 0.16, origin.y, origin.z + (Math.random() - 0.5) * 0.16);
+        p.vel.set((Math.random() - 0.5) * 0.25, -1.2 - Math.random() * 1.1, (Math.random() - 0.5) * 0.25);
+        p.scale = 0.6 + Math.random() * 0.8;
+        if (++n >= count) break;
+      }
+    }
+
+    const MAX_BUBBLES = 160;
+    const bubbleInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.024, 8, 8), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, roughness: 0.05 }), MAX_BUBBLES);
+    bubbleInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); jarGroup.add(bubbleInst);
+    const bubbleParticles = Array.from({ length: MAX_BUBBLES }, () => ({ active: false, pos: new THREE.Vector3(), speed: 0.6, scale: 0.5 }));
+
+    function makeSpritePool(count, tex, parent) {
+      return Array.from({ length: count }, () => {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
+        sprite.visible = false; parent.add(sprite);
+        return { sprite, active: false, age: 0, maxAge: 1.5, pos: new THREE.Vector3(), vel: new THREE.Vector3(), size: 0.25 };
+      });
+    }
+    const gasStreamSprites = makeSpritePool(110, gasTex, scene);
+    const coolMistSprites = makeSpritePool(32, makeGlowSpriteTex('rgba(186,230,253,0.45)', 'rgba(56,189,248,0)'), jarGroup);
+    const smokeSprites = makeSpritePool(36, makeGlowSpriteTex('rgba(226,232,240,0.65)', 'rgba(100,116,139,0)'), scene);
+    function spawnSmokePuff() {
+      const wick = new THREE.Vector3(0, 1.02, 0).applyMatrix4(candleGroup.matrixWorld);
+      let n = 0;
+      for (const s of smokeSprites) if (!s.active) {
+        s.active = true; s.age = 0; s.maxAge = 1.2 + Math.random() * 0.9;
+        s.pos.copy(wick).add(new THREE.Vector3((Math.random() - 0.5) * 0.08, Math.random() * 0.08, (Math.random() - 0.5) * 0.08));
+        s.vel.set((Math.random() - 0.5) * 0.35, 0.65 + Math.random() * 0.55, (Math.random() - 0.5) * 0.35);
+        s.sprite.visible = true;
+        if (++n >= 28) break;
+      }
+    }
+    const dummyObj = new THREE.Object3D();
+
+    // Floating Labels & Toasts
+    const labelsLayer = document.getElementById('labels-layer');
+    const labelDOMs = {};
+    function createLabels() {
+      labelsLayer.innerHTML = '';
+      for (const item of interactiveObjects) {
+        const el = document.createElement('div');
+        el.className = 'label-3d';
+        el.addEventListener('click', () => {
+          if (state.started) triggerMaterialTapAction(item);
+        });
+        labelsLayer.appendChild(el);
+        labelDOMs[item.id] = el;
+      }
+      refreshLabelsText();
+    }
+    function refreshLabelsText() {
+      for (const item of interactiveObjects) {
+        const el = labelDOMs[item.id];
+        const lbl = I18N.labels[item.id];
+        if (!el || !lbl) continue;
+        el.innerHTML = state.lang === 'both' ? `${lbl.en}<span class="sub">${lbl.kn}</span>` : t(lbl);
+      }
+    }
+    const tempVec3 = new THREE.Vector3();
+    function updateProjectedLabels() {
+      const show = state.started && state.labelsVisible && !state.uiHidden;
+      labelsLayer.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      const w = window.innerWidth, h = window.innerHeight, nextId = getNextGuidedTargetId();
+      for (const item of interactiveObjects) {
+        const el = labelDOMs[item.id];
+        if (!el) continue;
+        if (item.id === 'balloon' && state.balloonAttached) { el.style.display = 'none'; continue; }
+        tempVec3.copy(item.group.position); tempVec3.y += item.labelOffsetY; tempVec3.project(camera);
+        if (tempVec3.z > 1) { el.style.display = 'none'; continue; }
+        el.style.display = 'block';
+        el.style.left = `${(tempVec3.x * 0.5 + 0.5) * w}px`;
+        el.style.top = `${(-tempVec3.y * 0.5 + 0.5) * h}px`;
+        el.classList.toggle('active-target', state.mode === 'guided' && item.id === nextId);
+      }
+    }
+    function showToast(msgObj, kind = 'info') {
+      if (state.uiHidden) return;
+      const div = document.createElement('div');
+      div.className = `toast ${kind}`;
+      div.textContent = typeof msgObj === 'string' ? msgObj : t(msgObj);
+      document.getElementById('toast-container').appendChild(div);
+      setTimeout(() => { div.style.opacity = '0'; div.style.transition = 'opacity 0.25s'; setTimeout(() => div.remove(), 260); }, 3200);
+    }
+
+    // Experiment Logic
+    function getNextGuidedTargetId() {
+      if (!state.started || state.mode !== 'guided') return null;
+      const req = PRESETS[state.preset].spoons;
+      if (state.stepIndex === 0) return state.spoonsAdded < req ? 'spoon' : (!state.candleLit ? 'match' : 'vinegar');
+      if (state.stepIndex === 1) return state.vinegarMlAdded === 0 ? 'vinegar' : 'jar';
+      if (state.stepIndex === 2) return 'jar';
+      if (state.stepIndex === 4) return !state.balloonAttached ? 'balloon' : (state.spoonsAdded < req ? 'spoon' : 'vinegar');
+      return null;
+    }
+    function triggerObjectBlink(item, dur = 1.05) { if (item) item.blinkTimer = dur; }
+    function getItemById(id) { return interactiveObjects.find((o) => o.id === id) || null; }
+    function blinkNextTarget(dur = 1.2) {
+      const nextId = getNextGuidedTargetId();
+      if (nextId) triggerObjectBlink(getItemById(nextId), dur);
+    }
+
+    let spoonAnimTimer = 0;
+    let matchAnimTimer = 0;
+
+    function addBakingSodaSpoon(animateMove = false) {
+      if (!state.started) return;
+      if (!state.jarDryConfirmed) { state.jarDryConfirmed = true; showToast(I18N.toasts.jarDry, 'success'); }
+      if (state.spoonsAdded >= 6) return;
+      state.spoonsAdded += 1;
+      const req = PRESETS[state.preset].spoons;
+      if (animateMove) {
+        spoonAnimTimer = 0.65;
+        spoonGroup.position.set(-0.22, 1.98, 0);
+        spoonGroup.rotation.set(0, 0, -1.15);
+      }
+      spawnPowderBurst(new THREE.Vector3(0, 1.85, 0).applyMatrix4(jarGroup.matrixWorld), 52);
+      sodaMound.visible = true;
+      const ms = Math.min(1.05, 0.32 + state.spoonsAdded * 0.16);
+      sodaMound.scale.set(ms, 0.35 + state.spoonsAdded * 0.12, ms);
+      updateScaleLCD();
+      showToast(`${t(I18N.toasts.sodaAdded)} (${state.spoonsAdded}/${req})`, 'info');
+      triggerObjectBlink(getItemById('jar'), 0.9);
+      if (state.vinegarMlAdded > 0 && !state.reactionActive) startReaction();
+      else if (state.mode === 'guided' && state.spoonsAdded >= req && state.candleLit && state.stepIndex === 0) {
+        state.stepIndex = 1; updateHUD();
+        showToast(I18N.toasts.nextVinegar, 'info');
+      } else if (state.spoonsAdded >= req && !state.candleLit) {
+        showToast(I18N.toasts.needLightCandle, 'info');
+      }
+      blinkNextTarget(1.4);
+    }
+
+    function lightCandle(animateMove = false) {
+      if (!state.started || state.candleLit) return;
+      if (animateMove) {
+        matchAnimTimer = 0.65;
+        matchGroup.position.set(2.58, 1.08, 0.15);
+        matchGroup.rotation.set(0, 0, -0.35);
+        matchTipFlame.visible = true;
+      }
+      state.candleLit = true; flameGroup.visible = true; flameLight.intensity = 1.65;
+      showToast(I18N.toasts.candleLit, 'success');
+      triggerObjectBlink(getItemById('candle'), 0.9);
+      if (state.mode === 'guided' && state.spoonsAdded >= PRESETS[state.preset].spoons && state.stepIndex === 0) {
+        state.stepIndex = 1; updateHUD();
+        showToast(I18N.toasts.nextVinegar, 'info');
+      }
+      blinkNextTarget(1.4);
+    }
+
+    let pourAnimTimer = 0;
+    function pourVinegar() {
+      if (!state.started) return;
+      const cfg = PRESETS[state.preset];
+      if (state.spoonsAdded === 0 && state.mode === 'guided') {
+        showToast(I18N.toasts.needSodaFirst, 'warn');
+        blinkNextTarget(1.5);
+        return;
+      }
+      state.vinegarMlAdded = cfg.vinegarMl;
+      pourAnimTimer = 1.15;
+      vinegarGroup.position.set(-0.92, 1.85, 0); vinegarGroup.rotation.set(0, 0, -1.05);
+      pourStreamMesh.visible = true;
+      jarLiquid.visible = true;
+      jarLiquid.scale.set(1, cfg.vinegarMl === 25 ? 0.38 : cfg.vinegarMl === 50 ? 0.56 : 0.78, 1);
+      vLiquidMesh.scale.y = 0.65; vLiquidMesh.position.y = 0.35;
+      updateScaleLCD();
+      triggerObjectBlink(getItemById('jar'), 1.1);
+      if (state.spoonsAdded > 0) startReaction();
+    }
+
+    function startReaction() {
+      state.reactionActive = true; state.reactionProgress = 0;
+      state.pourReadyNotified = false; state.balloonRecordedThisRun = false;
+      state.cloudiness = 1.0; state.timerRunning = true; state.timerElapsed = 0;
+      showToast(I18N.toasts.reactionStarted, 'success');
+      if (state.balloonAttached) state.targetBalloonInflation = PRESETS[state.preset].balloonScale;
+      else if (state.mode === 'guided' && state.stepIndex < 2) state.stepIndex = 2;
+      updateHUD();
+      blinkNextTarget(1.6);
+    }
+
+    function toggleBalloonAttachment(forceState = null) {
+      if (!state.started) return;
+      const next = forceState !== null ? forceState : !state.balloonAttached;
+      state.balloonAttached = next;
+      balloonGroup.visible = !next; attachedBalloonGroup.visible = next;
+      state.balloonInflation = next ? (state.reactionActive ? PRESETS[state.preset].balloonScale * 0.5 : 0.05) : 0;
+      state.targetBalloonInflation = next ? (state.reactionActive ? PRESETS[state.preset].balloonScale : 0.05) : 0;
+      if (next) {
+        showToast(I18N.toasts.balloonAttached, 'info');
+        triggerObjectBlink(getItemById('jar'), 1.0);
+      }
+      updateScaleLCD(); updateHUD();
+      blinkNextTarget(1.4);
+    }
+
+    function extinguishCandle() {
+      if (!state.candleLit) return;
+      state.candleLit = false; flameGroup.visible = false; flameLight.intensity = 0;
+      spawnSmokePuff();
+      state.timerRunning = false; state.candleExtinguishedOnce = true;
+      showToast(I18N.toasts.extinguished, 'success');
+      triggerObjectBlink(getItemById('candle'), 1.2);
+      recordResultRow(state.preset, true);
+      const firstSuccess = !state.quizUnlocked;
+      state.quizUnlocked = true;
+      if (state.mode === 'guided') state.stepIndex = 3;
+      updateHUD();
+      if (firstSuccess) {
+        showToast(I18N.toasts.quizUnlocked, 'info');
+        setTimeout(() => { if (!state.uiHidden && state.started) openResultBox(); }, 850);
+      }
+    }
+
+    function recordResultRow(key, extinguished) {
+      const k = state.resultsData[key] ? key : 'medium';
+      state.resultsData[k] = {
+        completed: true,
+        obs: k === 'balloon' ? I18N.table.obsBalloon : I18N.table.obsBubbles,
+        feel: I18N.table.feelCool,
+        flame: extinguished ? I18N.table.flameOut : I18N.table.flameNA,
+        time: extinguished ? `${Math.max(0.8, state.timerElapsed).toFixed(1)} s` : '—'
+      };
+      renderResultsTable();
+    }
+
+    function resetExperiment(keepStarted = true) {
+      Object.assign(state, {
+        started: keepStarted, stepIndex: 0, jarDryConfirmed: false, spoonsAdded: 0, vinegarMlAdded: 0,
+        candleLit: false, balloonAttached: false, balloonInflation: 0, targetBalloonInflation: 0,
+        reactionActive: false, reactionProgress: 0, gasLevel: 0, coolness: 0, cloudiness: 0,
+        pouringGasActive: false, autoPourActive: false, pourReadyNotified: false, balloonRecordedThisRun: false,
+        pourExposure: 0, timerRunning: false, timerElapsed: 0, paused: false
+      });
+      jarGroup.position.copy(jarHome); jarGroup.rotation.set(0, 0, 0);
+      sodaMound.visible = false; sodaMound.scale.set(0.001, 0.001, 0.001);
+      jarLiquid.visible = false; jarLiquid.scale.set(1, 0.001, 1);
+      coolRimMat.opacity = 0; coolRimMat.emissiveIntensity = 0; fingerGuardMat.opacity = 0;
+      spoonGroup.position.copy(spoonHome); spoonGroup.rotation.set(0, 0, -0.24); spoonAnimTimer = 0;
+      vinegarGroup.position.copy(vinegarHome); vinegarGroup.rotation.set(0, 0, 0);
+      vLiquidMesh.scale.y = 1; vLiquidMesh.position.y = 0.52; pourStreamMesh.visible = false; pourAnimTimer = 0;
+      matchGroup.position.copy(matchHome); matchGroup.rotation.set(0, 0, -0.15); matchTipFlame.visible = false; matchAnimTimer = 0;
+      flameGroup.visible = false; flameLight.intensity = 0;
+      balloonGroup.visible = true; balloonGroup.position.copy(balloonHome); attachedBalloonGroup.visible = false;
+      gasPuffs.forEach((sp) => { sp.material.opacity = 0; });
+      [gasStreamSprites, coolMistSprites, smokeSprites].forEach((arr) => arr.forEach((o) => { o.active = false; o.sprite.visible = false; }));
+      bubbleParticles.forEach((b) => { b.active = false; });
+      powderParticles.forEach((p) => { p.active = false; });
+      updateScaleLCD(); updateClockFace(); updateHUD();
+    }
+
+    function triggerMaterialTapAction(item) {
+      if (!item) return;
+      triggerObjectBlink(item, 1.15);
+      if (item.id === 'spoon' || item.id === 'bowl') {
+        addBakingSodaSpoon(true);
+      } else if (item.id === 'match') {
+        if (!state.candleLit) lightCandle(true);
+        else { showToast(I18N.toasts.candleLit, 'info'); blinkNextTarget(1.3); }
+      } else if (item.id === 'vinegar') {
+        pourVinegar();
+      } else if (item.id === 'balloon') {
+        toggleBalloonAttachment();
+      } else if (item.id === 'jar') {
+        if (state.gasLevel > 0.25 && state.candleLit && !state.balloonAttached) {
+          state.autoPourActive = true; state.pouringGasActive = true;
+          jarGroup.position.set(1.5, 0.72, 0.15); jarGroup.rotation.z = -0.78;
+          fingerGuardMat.opacity = 0.85; showToast(I18N.toasts.fingerGuard, 'warn');
+        } else if (!state.jarDryConfirmed) {
+          state.jarDryConfirmed = true;
+          showToast(I18N.toasts.needGasFirst, 'info');
+          blinkNextTarget(1.4);
+        } else if (state.gasLevel > 0.25 && !state.candleLit) {
+          showToast(I18N.toasts.needLightCandle, 'warn');
+          triggerObjectBlink(getItemById('match'), 1.5);
+        } else {
+          showToast(I18N.toasts.needGasFirst, 'info');
+          blinkNextTarget(1.4);
+        }
+      } else if (item.id === 'candle') {
+        if (!state.candleLit) {
+          showToast(I18N.toasts.needLightCandle, 'warn');
+          triggerObjectBlink(getItemById('match'), 1.5);
+        } else if (state.gasLevel > 0.25 && !state.balloonAttached) {
+          showToast(I18N.toasts.pourGasNow, 'info');
+          triggerObjectBlink(getItemById('jar'), 1.5);
+        } else {
+          showToast(I18N.toasts.candleLit, 'info');
+          blinkNextTarget(1.3);
+        }
+      } else if (item.id === 'clock') {
+        cycleSpeed();
+        showToast(I18N.toasts.clockInfo, 'info');
+      } else if (item.id === 'scale') {
+        updateScaleLCD();
+        showToast(`${t(I18N.toasts.scaleInfo)} (${(145 + state.spoonsAdded * 5 + state.vinegarMlAdded * 1.01).toFixed(1)} g)`, 'info');
+      }
+    }
+
+    // Raycaster & Pointer Drag + Tap Activation
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const planeHit = new THREE.Vector3();
+    const grabOffset = new THREE.Vector3();
+    let activeDrag = null, activeTouchItem = null, hoveredItem = null;
+    let pointerStartX = 0, pointerStartY = 0, pointerMovedDist = 0;
+
+    function updatePointerNDC(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+    function pickInteractive(e) {
+      updatePointerNDC(e);
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects.map((o) => o.hitMesh), false);
+      return hits.length ? interactiveObjects.find((o) => o.id === hits[0].object.userData.interactiveId) : null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!state.started) return;
+      const item = pickInteractive(e);
+      if (!item) return;
+
+      // Prevent OrbitControls from capturing drag when user touches a 3D material
+      controls.enabled = false;
+      activeTouchItem = item;
+      pointerStartX = e.clientX;
+      pointerStartY = e.clientY;
+      pointerMovedDist = 0;
+      triggerObjectBlink(item, 1.0);
+
+      if (!item.draggable) return;
+      activeDrag = item; item.dragging = true;
+      renderer.domElement.style.cursor = 'grabbing';
+      const dragY = item.id === 'jar' ? 0.65 : item.id === 'spoon' ? 1.55 : item.id === 'vinegar' ? 1.65 : 1.05;
+      dragPlane.set(new THREE.Vector3(0, 1, 0), -dragY);
+      updatePointerNDC(e); raycaster.setFromCamera(pointerNdc, camera);
+      if (raycaster.ray.intersectPlane(dragPlane, planeHit)) {
+        grabOffset.copy(item.group.position).sub(planeHit); grabOffset.y = 0;
+      } else grabOffset.set(0, 0, 0);
+      if (item.id === 'match') matchTipFlame.visible = true;
+      if (item.id === 'jar' && state.gasLevel > 0.25 && !state.balloonAttached) showToast(I18N.toasts.fingerGuard, 'warn');
+    }, { capture: true });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.started) return;
+      if (activeTouchItem) {
+        pointerMovedDist = Math.max(pointerMovedDist, Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY));
+      }
+      if (!activeDrag) {
+        const hit = pickInteractive(e);
+        if (hoveredItem && hoveredItem !== hit) hoveredItem.hovered = false;
+        hoveredItem = hit;
+        if (hoveredItem) { hoveredItem.hovered = true; renderer.domElement.style.cursor = hoveredItem.draggable ? 'grab' : 'pointer'; }
+        else renderer.domElement.style.cursor = 'default';
+        return;
+      }
+      if (pointerMovedDist < 10) return; // Keep object steady until clear drag starts (allows clean tap!)
+      updatePointerNDC(e); raycaster.setFromCamera(pointerNdc, camera);
+      if (!raycaster.ray.intersectPlane(dragPlane, planeHit)) return;
+      const tx = THREE.MathUtils.clamp(planeHit.x + grabOffset.x, -3.6, 3.6);
+      const tz = THREE.MathUtils.clamp(planeHit.z + grabOffset.z, -2.3, 2.3);
+      activeDrag.group.position.x = tx; activeDrag.group.position.z = tz;
+      if (activeDrag.id === 'spoon') {
+        activeDrag.group.position.y = 1.65;
+        activeDrag.group.rotation.z = Math.hypot(tx - jarHome.x, tz - jarHome.z) < 0.85 ? -1.15 : -0.24;
+      } else if (activeDrag.id === 'vinegar') {
+        activeDrag.group.position.y = 1.75;
+        activeDrag.group.rotation.z = Math.hypot(tx - jarHome.x, tz - jarHome.z) < 0.95 ? -1.05 : -0.15;
+      } else if (activeDrag.id === 'match') {
+        activeDrag.group.position.y = 1.05;
+        if (Math.hypot(tx - candleHome.x, tz - candleHome.z) < 0.58 && !state.candleLit) lightCandle(false);
+      } else if (activeDrag.id === 'balloon') {
+        activeDrag.group.position.y = 1.35;
+      } else if (activeDrag.id === 'jar') {
+        activeDrag.group.position.y = 0.72;
+        const dc = Math.hypot(tx - candleHome.x, tz - candleHome.z);
+        if (dc < 1.35) {
+          const tilt = THREE.MathUtils.clamp((1.35 - dc) / 0.85, 0, 1);
+          activeDrag.group.rotation.z = -tilt * 0.82;
+          state.pouringGasActive = state.gasLevel > 0.25 && !state.balloonAttached && tilt > 0.4;
+          fingerGuardMat.opacity = state.pouringGasActive ? 0.85 : 0;
+        } else {
+          activeDrag.group.rotation.z = 0; state.pouringGasActive = false; fingerGuardMat.opacity = 0;
+        }
+      }
+    });
+
+    function releaseDrag() {
+      const tappedItem = activeTouchItem;
+      const wasTap = tappedItem && pointerMovedDist < 16;
+      activeTouchItem = null;
+      controls.enabled = true;
+
+      if (!activeDrag) {
+        if (wasTap) triggerMaterialTapAction(tappedItem);
+        return;
+      }
+
+      const item = activeDrag; item.dragging = false; activeDrag = null;
+      renderer.domElement.style.cursor = 'default';
+      const pos = item.group.position;
+
+      if (wasTap) {
+        if (item.id === 'match') matchTipFlame.visible = false;
+        item.group.position.copy(item.homePos);
+        if (item.id === 'spoon') item.group.rotation.set(0, 0, -0.24);
+        else if (item.id === 'match') item.group.rotation.set(0, 0, -0.15);
+        else item.group.rotation.set(0, 0, 0);
+        triggerMaterialTapAction(item);
+        return;
+      }
+
+      if (item.id === 'spoon') {
+        if (Math.hypot(pos.x - jarHome.x, pos.z - jarHome.z) < 0.92) addBakingSodaSpoon(false);
+        if (spoonAnimTimer <= 0) { item.group.position.copy(item.homePos); item.group.rotation.set(0, 0, -0.24); }
+      } else if (item.id === 'vinegar') {
+        if (Math.hypot(pos.x - jarHome.x, pos.z - jarHome.z) < 1.0) pourVinegar();
+        if (pourAnimTimer <= 0) { item.group.position.copy(item.homePos); item.group.rotation.set(0, 0, 0); }
+      } else if (item.id === 'match') {
+        if (Math.hypot(pos.x - candleHome.x, pos.z - candleHome.z) < 0.72) lightCandle(false);
+        if (matchAnimTimer <= 0) { item.group.position.copy(item.homePos); item.group.rotation.set(0, 0, -0.15); matchTipFlame.visible = false; }
+      } else if (item.id === 'balloon') {
+        if (Math.hypot(pos.x - jarHome.x, pos.z - jarHome.z) < 0.95) toggleBalloonAttachment(true);
+        item.group.position.copy(item.homePos);
+      } else if (item.id === 'jar') {
+        state.pouringGasActive = false; fingerGuardMat.opacity = 0;
+        item.group.position.copy(item.homePos); item.group.rotation.set(0, 0, 0);
+      }
+    }
+    window.addEventListener('pointerup', releaseDrag);
+    window.addEventListener('pointercancel', releaseDrag);
+
+    // UI Rendering
+    function renderIntro() {
+      document.getElementById('intro-grade-pill').textContent = t(I18N.gradePill);
+      document.getElementById('intro-title').textContent = t(I18N.title);
+      document.getElementById('intro-desc').textContent = t(I18N.introDesc);
+      document.getElementById('intro-tip').textContent = t(I18N.introTip);
+      document.getElementById('btn-start-sim').textContent = t(I18N.startBtn);
+      document.getElementById('intro-materials').innerHTML = I18N.materials.map((m) => `<div class="mat-item"><span>${m.icon}</span><span>${t(m)}</span></div>`).join('');
+      document.querySelectorAll('.intro-lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-title').textContent = t(I18N.shortTitle);
+      document.getElementById('btn-mode-guided').textContent = t(I18N.controls.guided);
+      document.getElementById('btn-mode-free').textContent = t(I18N.controls.free);
+      document.getElementById('btn-mode-guided').classList.toggle('active-emerald', state.mode === 'guided');
+      document.getElementById('btn-mode-free').classList.toggle('active', state.mode === 'free');
+      document.querySelectorAll('#preset-switch .pill-btn').forEach((b) => b.classList.toggle('active-amber', b.dataset.preset === state.preset));
+      document.getElementById('cool-indicator').classList.toggle('visible', state.coolness > 0.15);
+      document.getElementById('cool-indicator-text').textContent = t(I18N.controls.coolFeel);
+      document.getElementById('hud-timer-value').textContent = `${state.timerElapsed.toFixed(1)} s`;
+      document.getElementById('btn-speed-toggle').textContent = `${state.speedMultiplier}x`;
+
+      const banner = document.getElementById('step-hint-banner');
+      banner.style.display = state.started && state.mode === 'guided' ? 'flex' : 'none';
+      const stepObj = I18N.steps[state.stepIndex] || I18N.steps[0];
+      document.getElementById('step-badge').textContent = t(stepObj.badge);
+      document.getElementById('step-hint-text').textContent = t(stepObj.hint);
+      document.getElementById('btn-balloon-toggle').textContent = state.balloonAttached ? t(I18N.controls.detachBalloon) : t(I18N.controls.attachBalloon);
+
+      document.getElementById('btn-prev-step').textContent = t(I18N.controls.prev);
+      document.getElementById('btn-prev-step').disabled = state.stepIndex === 0;
+      document.getElementById('btn-next-step').textContent = t(I18N.controls.next);
+      document.getElementById('btn-start-timer').textContent = t(I18N.controls.startTimer);
+      document.getElementById('btn-pause-resume').textContent = state.paused ? t(I18N.controls.resume) : t(I18N.controls.pause);
+      document.getElementById('btn-labels-toggle').textContent = state.labelsVisible ? t(I18N.controls.labelsOn) : t(I18N.controls.labelsOff);
+      document.getElementById('btn-lang-cycle').textContent = state.lang === 'en' ? '🌐 EN' : state.lang === 'kn' ? '🌐 ಕನ್ನಡ' : '🌐 EN/KN';
+      document.getElementById('btn-hide-ui').textContent = t(I18N.controls.hideUi);
+      document.getElementById('btn-results-toggle').textContent = t(I18N.controls.results);
+      document.getElementById('btn-result-box-open').textContent = t(I18N.controls.resultBox);
+      document.getElementById('btn-result-box-open').style.display = state.candleExtinguishedOnce ? 'inline-flex' : 'none';
+      document.getElementById('btn-quiz-open').textContent = t(I18N.controls.quiz);
+      document.getElementById('btn-reset-view').textContent = t(I18N.controls.resetView);
+      document.getElementById('btn-reset-exp').textContent = t(I18N.controls.resetExp);
+      document.getElementById('btn-help-open').textContent = t(I18N.controls.help);
+
+      document.getElementById('btn-mini-prev').textContent = '◀';
+      document.getElementById('btn-mini-next').textContent = t(I18N.controls.next);
+      document.getElementById('btn-mini-pause').textContent = state.paused ? '▶' : '⏸';
+      document.getElementById('btn-show-ui').textContent = t(I18N.controls.showUi);
+
+      refreshLabelsText(); renderResultsTable(); renderResultBox(); renderQuiz(); renderHelp();
+    }
+
+    function renderResultsTable() {
+      document.getElementById('results-panel-title').textContent = t(I18N.table.title);
+      document.getElementById('results-thead-row').innerHTML = I18N.table.cols.map((c) => `<th>${t(c)}</th>`).join('');
+      const order = ['small', 'medium', 'balloon'];
+      if (state.resultsData.large.completed) order.push('large');
+      document.getElementById('results-tbody').innerHTML = order.map((k, idx) => {
+        const r = state.resultsData[k];
+        return `<tr class="${r.completed ? 'completed' : ''}"><td>${idx + 1}</td><td><strong>${t(I18N.table.rowLabels[k])}</strong></td><td>${r.completed ? t(r.obs) : '—'}</td><td>${r.completed ? t(r.feel) : '—'}</td><td>${r.completed ? t(r.flame) : '—'}</td><td><strong>${r.completed ? r.time : '—'}</strong></td></tr>`;
+      }).join('');
+    }
+
+    function renderResultBox() {
+      document.getElementById('result-box-title').textContent = t(I18N.resultBox.title);
+      document.getElementById('result-box-body').textContent = t(I18N.resultBox.body);
+      document.getElementById('btn-result-to-quiz').textContent = t(I18N.resultBox.openQuiz);
+      document.getElementById('btn-dismiss-result-box').textContent = t(I18N.resultBox.close);
+    }
+    function openResultBox() { renderResultBox(); document.getElementById('result-box-modal').classList.add('open'); }
+
+    function renderQuiz() {
+      document.getElementById('quiz-title').textContent = t(I18N.quiz.title);
+      document.getElementById('btn-retry-quiz').textContent = t(I18N.quiz.retry);
+      document.getElementById('btn-done-quiz').textContent = t(I18N.quiz.done);
+      let score = 0, answered = 0;
+      const containerEl = document.getElementById('quiz-questions-container');
+      containerEl.innerHTML = I18N.quiz.questions.map((item, qIdx) => {
+        const qText = state.lang === 'en' ? item.qEn : state.lang === 'kn' ? item.qKn : `${item.qEn}<br><span style="color:#cbd5e1;font-weight:500;">${item.qKn}</span>`;
+        const chosen = state.quizAnswers[qIdx];
+        if (chosen !== undefined) { answered++; if (chosen === item.ans) score++; }
+        const opts = item.optsEn.map((oEn, oIdx) => {
+          const optText = state.lang === 'en' ? oEn : state.lang === 'kn' ? item.optsKn[oIdx] : `${oEn} / ${item.optsKn[oIdx]}`;
+          const cls = chosen !== undefined ? (oIdx === item.ans ? 'quiz-opt correct' : oIdx === chosen ? 'quiz-opt wrong' : 'quiz-opt') : 'quiz-opt';
+          return `<button class="${cls}" data-q="${qIdx}" data-o="${oIdx}" ${chosen !== undefined ? 'disabled' : ''}>${optText}</button>`;
+        }).join('');
+        return `<div class="quiz-q"><div class="quiz-q-title">${qText}</div><div class="quiz-opts">${opts}</div></div>`;
+      }).join('');
+      containerEl.querySelectorAll('.quiz-opt').forEach((btn) => btn.addEventListener('click', () => {
+        state.quizAnswers[Number(btn.dataset.q)] = Number(btn.dataset.o); renderQuiz();
+      }));
+      document.getElementById('quiz-score-text').textContent = `${t(I18N.quiz.scoreLabel)}: ${score} / ${I18N.quiz.questions.length} (${answered}/${I18N.quiz.questions.length})`;
+    }
+
+    function renderHelp() {
+      document.getElementById('help-title').textContent = t(I18N.help.title);
+      document.getElementById('btn-close-help-bottom').textContent = t(I18N.help.close);
+      document.getElementById('help-steps-container').innerHTML = I18N.help.steps.map((s) => `<div class="help-step">${t(s, '<br>')}</div>`).join('');
+    }
+
+    function setLanguage(lang) { state.lang = lang; renderIntro(); updateHUD(); }
+    function cycleLanguage() { const o = ['en', 'kn', 'both']; setLanguage(o[(o.indexOf(state.lang) + 1) % 3]); }
+    function cycleSpeed() { const s = [1, 2, 4]; state.speedMultiplier = s[(s.indexOf(state.speedMultiplier) + 1) % 3]; updateClockFace(); updateHUD(); }
+    function toggleUIVisibility(hide) {
+      state.uiHidden = hide;
+      ['hud-top', 'step-hint-banner', 'control-bar', 'toast-container', 'labels-layer', 'results-panel', 'result-box-modal', 'quiz-modal', 'help-modal'].forEach((id) => {
+        document.getElementById(id).classList.toggle('ui-hidden', hide);
+      });
+      document.getElementById('minimal-ui-pill').classList.toggle('visible', hide);
+    }
+
+    function performNextStepAction() {
+      if (!state.started) return;
+      const req = PRESETS[state.preset].spoons;
+      if (state.stepIndex === 0) {
+        if (state.spoonsAdded < req) addBakingSodaSpoon(true);
+        else if (!state.candleLit) lightCandle(true);
+        else state.stepIndex = 1;
+      } else if (state.stepIndex === 1) {
+        if (state.vinegarMlAdded === 0) pourVinegar();
+        else state.stepIndex = 2;
+      } else if (state.stepIndex === 2) {
+        if (!state.candleLit) lightCandle(true);
+        else if (state.gasLevel < 0.25) { if (state.spoonsAdded === 0) addBakingSodaSpoon(true); if (state.vinegarMlAdded === 0) pourVinegar(); }
+        else {
+          state.autoPourActive = true; state.pouringGasActive = true;
+          jarGroup.position.set(1.5, 0.72, 0.15); jarGroup.rotation.z = -0.78;
+          fingerGuardMat.opacity = 0.85; showToast(I18N.toasts.fingerGuard, 'warn');
+        }
+      } else if (state.stepIndex === 3) {
+        resetExperiment(true); state.stepIndex = 4; toggleBalloonAttachment(true);
+      } else if (state.stepIndex === 4) {
+        if (!state.balloonAttached) toggleBalloonAttachment(true);
+        else if (state.spoonsAdded < req) addBakingSodaSpoon(true);
+        else if (state.vinegarMlAdded === 0) pourVinegar();
+        else resetExperiment(true);
+      }
+      updateHUD();
+      blinkNextTarget(1.2);
+    }
+    function performPrevStepAction() { if (state.stepIndex > 0) { state.stepIndex -= 1; updateHUD(); } }
+    function togglePause() { state.paused = !state.paused; showToast(state.paused ? I18N.toasts.paused : I18N.toasts.resumed, 'info'); updateClockFace(); updateHUD(); }
+
+    // Event Listeners
+    document.querySelectorAll('.intro-lang-btn').forEach((b) => b.addEventListener('click', () => setLanguage(b.dataset.lang)));
+    document.getElementById('btn-start-sim').addEventListener('click', () => {
+      state.started = true;
+      document.getElementById('intro-overlay').classList.add('hidden');
+      document.getElementById('hud-top').style.display = 'flex';
+      document.getElementById('control-bar').style.display = 'flex';
+      updateHUD();
+      blinkNextTarget(1.8);
+    });
+    document.getElementById('btn-mode-guided').addEventListener('click', () => { state.mode = 'guided'; updateHUD(); });
+    document.getElementById('btn-mode-free').addEventListener('click', () => { state.mode = 'free'; updateHUD(); });
+    document.querySelectorAll('#preset-switch .pill-btn').forEach((b) => b.addEventListener('click', () => { state.preset = b.dataset.preset; resetExperiment(true); }));
+    document.getElementById('btn-speed-toggle').addEventListener('click', cycleSpeed);
+    document.getElementById('btn-balloon-toggle').addEventListener('click', () => toggleBalloonAttachment());
+    document.getElementById('btn-prev-step').addEventListener('click', performPrevStepAction);
+    document.getElementById('btn-next-step').addEventListener('click', performNextStepAction);
+    document.getElementById('btn-mini-prev').addEventListener('click', performPrevStepAction);
+    document.getElementById('btn-mini-next').addEventListener('click', performNextStepAction);
+    document.getElementById('btn-start-timer').addEventListener('click', () => { state.timerRunning = true; state.paused = false; updateClockFace(); updateHUD(); });
+    document.getElementById('btn-pause-resume').addEventListener('click', togglePause);
+    document.getElementById('btn-mini-pause').addEventListener('click', togglePause);
+    document.getElementById('btn-labels-toggle').addEventListener('click', () => { state.labelsVisible = !state.labelsVisible; updateHUD(); });
+    document.getElementById('btn-lang-cycle').addEventListener('click', cycleLanguage);
+    document.getElementById('btn-hide-ui').addEventListener('click', () => toggleUIVisibility(true));
+    document.getElementById('btn-show-ui').addEventListener('click', () => toggleUIVisibility(false));
+    document.getElementById('btn-results-toggle').addEventListener('click', () => document.getElementById('results-panel').classList.toggle('open'));
+    document.getElementById('btn-close-results').addEventListener('click', () => document.getElementById('results-panel').classList.remove('open'));
+    document.getElementById('btn-result-box-open').addEventListener('click', openResultBox);
+    document.getElementById('btn-close-result-box').addEventListener('click', () => document.getElementById('result-box-modal').classList.remove('open'));
+    document.getElementById('btn-dismiss-result-box').addEventListener('click', () => document.getElementById('result-box-modal').classList.remove('open'));
+    document.getElementById('btn-result-to-quiz').addEventListener('click', () => { document.getElementById('result-box-modal').classList.remove('open'); document.getElementById('quiz-modal').classList.add('open'); });
+    document.getElementById('btn-quiz-open').addEventListener('click', () => {
+      if (!state.quizUnlocked) { showToast(I18N.quiz.lockedToast, 'warn'); return; }
+      renderQuiz(); document.getElementById('quiz-modal').classList.add('open');
+    });
+    document.getElementById('btn-close-quiz').addEventListener('click', () => document.getElementById('quiz-modal').classList.remove('open'));
+    document.getElementById('btn-done-quiz').addEventListener('click', () => document.getElementById('quiz-modal').classList.remove('open'));
+    document.getElementById('btn-retry-quiz').addEventListener('click', () => { state.quizAnswers = {}; renderQuiz(); });
+    document.getElementById('btn-reset-view').addEventListener('click', () => { camera.position.copy(DEFAULT_CAM_POS); controls.target.copy(DEFAULT_CAM_TARGET); controls.update(); });
+    document.getElementById('btn-reset-exp').addEventListener('click', () => resetExperiment(true));
+    document.getElementById('btn-help-open').addEventListener('click', () => { renderHelp(); document.getElementById('help-modal').classList.add('open'); });
+    document.getElementById('btn-close-help').addEventListener('click', () => document.getElementById('help-modal').classList.remove('open'));
+    document.getElementById('btn-close-help-bottom').addEventListener('click', () => document.getElementById('help-modal').classList.remove('open'));
+
+    // Animation Loop
+    const clock = new THREE.Clock();
+    let simTime = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+      const dt = state.paused ? 0 : rawDt * state.speedMultiplier;
+      simTime += dt;
+      controls.update();
+
+      if (state.timerRunning && !state.paused) {
+        state.timerElapsed += dt;
+        document.getElementById('hud-timer-value').textContent = `${state.timerElapsed.toFixed(1)} s`;
+        updateClockFace();
+      }
+
+      const nextTargetId = getNextGuidedTargetId();
+      const pulseWave = 0.5 + 0.5 * Math.sin(performance.now() * 0.008);
+      for (const item of interactiveObjects) {
+        if (item.blinkTimer > 0) item.blinkTimer = Math.max(0, item.blinkTimer - rawDt);
+        const blink = item.blinkTimer > 0 ? Math.abs(Math.sin(item.blinkTimer * 20)) : 0;
+        const isNextTarget = state.started && state.mode === 'guided' && item.id === nextTargetId;
+        const guided = isNextTarget ? (0.35 + pulseWave * 0.45) : 0;
+        const emissiveVal = Math.max(blink * 1.15, item.hovered ? 0.35 : 0, guided);
+        for (const m of item.highlightMeshes) if (m.material && 'emissive' in m.material) {
+          m.material.emissive.setHex(blink > 0.15 ? 0x38bdf8 : isNextTarget ? 0x10b981 : 0x38bdf8);
+          m.material.emissiveIntensity = emissiveVal;
+        }
+        if (item.focusRing) {
+          const ringVisible = item.id === 'balloon' && state.balloonAttached ? false : (blink > 0.05 || isNextTarget || item.hovered);
+          item.focusRing.material.color.setHex(blink > 0.15 ? 0x38bdf8 : isNextTarget ? 0x10b981 : 0xfbbf24);
+          item.focusRing.material.opacity = ringVisible ? Math.max(blink * 0.95, isNextTarget ? (0.35 + pulseWave * 0.55) : 0, item.hovered ? 0.45 : 0) : 0;
+          const ringScale = isNextTarget ? (1.0 + pulseWave * 0.14) : (blink > 0.1 ? 1.12 : 1.0);
+          item.focusRing.scale.setScalar(ringScale);
+        }
+      }
+
+      jarDropRing.material.opacity = (activeDrag && ['spoon', 'vinegar', 'balloon'].includes(activeDrag.id)) ? 0.55 + Math.sin(performance.now() * 0.008) * 0.2 : 0;
+      candleDropRing.material.opacity = activeDrag && activeDrag.id === 'match' ? 0.65 : 0;
+      pourTargetRing.material.opacity = (activeDrag && activeDrag.id === 'jar' && state.gasLevel > 0.25 && state.candleLit) ? 0.65 : 0;
+
+      if (spoonAnimTimer > 0 && !state.paused) {
+        spoonAnimTimer = Math.max(0, spoonAnimTimer - dt);
+        if (spoonAnimTimer === 0 && (!activeDrag || activeDrag.id !== 'spoon')) {
+          spoonGroup.position.copy(spoonHome); spoonGroup.rotation.set(0, 0, -0.24);
+        }
+      }
+
+      if (matchAnimTimer > 0 && !state.paused) {
+        matchAnimTimer = Math.max(0, matchAnimTimer - dt);
+        if (matchAnimTimer === 0 && (!activeDrag || activeDrag.id !== 'match')) {
+          matchGroup.position.copy(matchHome); matchGroup.rotation.set(0, 0, -0.15); matchTipFlame.visible = false;
+        }
+      }
+
+      if (pourAnimTimer > 0 && !state.paused) {
+        pourAnimTimer = Math.max(0, pourAnimTimer - dt);
+        pourStreamMesh.visible = pourAnimTimer > 0;
+        if (pourAnimTimer === 0 && (!activeDrag || activeDrag.id !== 'vinegar')) {
+          vinegarGroup.position.copy(vinegarHome); vinegarGroup.rotation.set(0, 0, 0);
+        }
+      }
+
+      if (state.reactionActive && !state.paused) {
+        const intensity = PRESETS[state.preset].gasIntensity;
+        state.reactionProgress = Math.min(1, state.reactionProgress + dt * 0.11);
+        state.gasLevel = Math.min(1, state.gasLevel + dt * 0.35 * intensity);
+        state.coolness = THREE.MathUtils.lerp(state.coolness, state.reactionProgress < 0.85 ? 1.0 : 0.45, dt * 1.4);
+        state.cloudiness = Math.max(0, state.cloudiness - dt * 0.16);
+        liquidMat.color.lerpColors(new THREE.Color(0xfef3c7), new THREE.Color(0xf8fafc), state.cloudiness * 0.65);
+        if (sodaMound.visible) {
+          sodaMound.scale.multiplyScalar(1 - dt * 0.18);
+          if (state.reactionProgress > 0.92) sodaMound.visible = false;
+        }
+        coolRimMat.opacity = state.coolness * 0.85; coolRimMat.emissiveIntensity = state.coolness * 1.35;
+        if (state.coolness > 0.15) {
+          document.getElementById('cool-indicator').classList.add('visible');
+          document.getElementById('cool-indicator-text').textContent = t(I18N.controls.coolFeel);
+        }
+        if (state.reactionProgress < 0.88) {
+          let spawned = 0;
+          for (const b of bubbleParticles) if (!b.active && Math.random() < 0.45 * intensity) {
+            b.active = true; const a = Math.random() * Math.PI * 2, r = Math.random() * 0.44;
+            b.pos.set(Math.cos(a) * r, 0.1, Math.sin(a) * r); b.speed = 0.45 + Math.random() * 0.55; b.scale = 0.5 + Math.random() * 0.9;
+            if (++spawned >= 4) break;
+          }
+        }
+        if (Math.random() < 0.25 && state.coolness > 0.3) {
+          for (const cm of coolMistSprites) if (!cm.active) {
+            cm.active = true; cm.age = 0; cm.maxAge = 1.2 + Math.random() * 0.6;
+            const a = Math.random() * Math.PI * 2;
+            cm.pos.set(Math.cos(a) * 0.72, 0.25 + Math.random() * 0.6, Math.sin(a) * 0.72);
+            cm.vel.set(Math.cos(a) * 0.08, 0.18, Math.sin(a) * 0.08); cm.sprite.visible = true; break;
+          }
+        }
+        if (!state.pourReadyNotified && state.reactionProgress >= 0.32 && !state.balloonAttached && state.candleLit) {
+          state.pourReadyNotified = true; showToast(I18N.toasts.pourReady, 'info');
+        }
+      }
+
+      if (state.balloonAttached && !state.paused) {
+        state.balloonInflation = THREE.MathUtils.lerp(state.balloonInflation, state.targetBalloonInflation, dt * 1.8);
+        const s = 0.55 + state.balloonInflation * 0.95;
+        attBulb.scale.set(s, s * 1.15, s); attBulb.position.y = 0.16 + s * 0.36;
+        if (state.reactionActive && !state.balloonRecordedThisRun && state.balloonInflation >= state.targetBalloonInflation * 0.86) {
+          state.balloonRecordedThisRun = true; recordResultRow('balloon', false); showToast(I18N.toasts.balloonInflated, 'success');
+        }
+      }
+
+      for (let i = 0; i < MAX_POWDER; i++) {
+        const p = powderParticles[i];
+        if (p.active && !state.paused) { p.vel.y -= 3.8 * dt; p.pos.addScaledVector(p.vel, dt); if (p.pos.y <= 0.12) p.active = false; }
+        dummyObj.position.copy(p.active ? p.pos : new THREE.Vector3(0, -10, 0));
+        dummyObj.scale.setScalar(p.active ? p.scale : 0.001);
+        dummyObj.updateMatrix(); powderInst.setMatrixAt(i, dummyObj.matrix);
+      }
+      powderInst.instanceMatrix.needsUpdate = true;
+
+      const liqTop = 0.07 + jarLiquid.scale.y;
+      for (let i = 0; i < MAX_BUBBLES; i++) {
+        const b = bubbleParticles[i];
+        if (b.active && !state.paused) { b.pos.y += b.speed * dt; if (b.pos.y >= liqTop) b.active = false; }
+        dummyObj.position.copy(b.active ? b.pos : new THREE.Vector3(0, -10, 0));
+        dummyObj.scale.setScalar(b.active ? b.scale : 0.001);
+        dummyObj.updateMatrix(); bubbleInst.setMatrixAt(i, dummyObj.matrix);
+      }
+      bubbleInst.instanceMatrix.needsUpdate = true;
+
+      for (const cm of coolMistSprites) if (cm.active) {
+        if (!state.paused) { cm.age += dt; cm.pos.addScaledVector(cm.vel, dt); if (cm.age >= cm.maxAge) { cm.active = false; cm.sprite.visible = false; continue; } }
+        const tn = cm.age / cm.maxAge; cm.sprite.position.copy(cm.pos);
+        cm.sprite.material.opacity = Math.sin(tn * Math.PI) * 0.42; cm.sprite.scale.setScalar(0.32 + tn * 0.25);
+      }
+
+      for (const sp of gasPuffs) {
+        if (!state.paused) {
+          sp.position.x = sp.userData.basePos.x + Math.sin(simTime * 1.4 + sp.userData.phase) * 0.06;
+          sp.position.y = sp.userData.basePos.y + Math.cos(simTime * 1.1 + sp.userData.phase) * 0.05;
+        }
+        sp.material.opacity = state.balloonAttached ? 0.12 : state.gasLevel * 0.42;
+      }
+
+      if (state.pouringGasActive && !state.paused) {
+        const mouth = new THREE.Vector3(0.35, 1.72, 0).applyMatrix4(jarGroup.matrixWorld);
+        const wick = new THREE.Vector3(0, 1.02, 0).applyMatrix4(candleGroup.matrixWorld);
+        for (let k = 0; k < 2; k++) {
+          for (const gs of gasStreamSprites) if (!gs.active) {
+            gs.active = true; gs.age = 0; gs.maxAge = 1.15;
+            gs.pos.copy(mouth).add(new THREE.Vector3((Math.random() - 0.5) * 0.12, 0, (Math.random() - 0.5) * 0.12));
+            const dir = wick.clone().sub(mouth).normalize();
+            gs.vel.set(dir.x * 1.15, -0.35, dir.z * 1.15); gs.size = 0.24 + Math.random() * 0.16; gs.sprite.visible = true; break;
+          }
+        }
+        if (state.candleLit) {
+          state.pourExposure += dt;
+          if (state.pourExposure >= PRESETS[state.preset].extinguishTime) {
+            extinguishCandle();
+            if (state.autoPourActive) {
+              state.autoPourActive = false; state.pouringGasActive = false; fingerGuardMat.opacity = 0;
+              jarGroup.position.copy(jarHome); jarGroup.rotation.set(0, 0, 0);
+            }
+          }
+        }
+      }
+
+      for (const gs of gasStreamSprites) if (gs.active) {
+        if (!state.paused) { gs.age += dt; gs.vel.y -= 1.35 * dt; gs.pos.addScaledVector(gs.vel, dt); if (gs.pos.y < 0.08 || gs.age >= gs.maxAge) { gs.active = false; gs.sprite.visible = false; continue; } }
+        const tn = gs.age / gs.maxAge; gs.sprite.position.copy(gs.pos);
+        gs.sprite.material.opacity = Math.sin(tn * Math.PI) * 0.55; gs.sprite.scale.setScalar(gs.size + tn * 0.32);
+      }
+
+      if (state.candleLit && !state.paused) {
+        const expRatio = state.pouringGasActive ? Math.min(1, state.pourExposure / PRESETS[state.preset].extinguishTime) : 0;
+        const flk = Math.sin(simTime * 19) * 0.04 + Math.cos(simTime * 31) * 0.03;
+        const sway = expRatio * 0.08 + Math.sin(simTime * 11) * (0.015 + expRatio * 0.05);
+        const shrink = 1 - expRatio * 0.55;
+        outerFlame.position.x = sway; outerFlame.scale.set((0.32 + flk) * shrink, (0.52 + flk * 1.4) * shrink, 1);
+        innerFlame.position.x = sway * 0.6; innerFlame.scale.set(0.14 * shrink, 0.28 * shrink, 1);
+        flameLight.intensity = (1.6 + flk * 2.5) * shrink;
+      }
+
+      for (const sm of smokeSprites) if (sm.active) {
+        if (!state.paused) { sm.age += dt; sm.pos.addScaledVector(sm.vel, dt); if (sm.age >= sm.maxAge) { sm.active = false; sm.sprite.visible = false; continue; } }
+        const tn = sm.age / sm.maxAge; sm.sprite.position.copy(sm.pos);
+        sm.sprite.material.opacity = (1 - tn) * 0.58; sm.sprite.scale.setScalar(0.18 + tn * 0.45);
+      }
+
+      updateProjectedLabels();
+      composer.render();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    createLabels(); renderIntro(); renderResultsTable(); animate();
+  </script>
+</body>
+</html>

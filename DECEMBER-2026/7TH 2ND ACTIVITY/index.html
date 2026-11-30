@@ -1,0 +1,3613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Potato Osmometer – How Do Roots Absorb Water? | ಆಲೂಗಡ್ಡೆ ಪರಾಸರಣ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-dark: #0e1726;
+      --panel-bg: rgba(15, 23, 42, 0.86);
+      --panel-border: rgba(148, 163, 184, 0.24);
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --font-sans: 'Inter', 'Noto Sans Kannada', 'Nirmala UI', 'Tunga', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1322;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* SVG Leader Lines & 3D Labels Overlay */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+
+    #leader-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .label-pill {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #f8fafc;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .label-pill.active-label {
+      border-color: #facc15;
+      background: rgba(30, 41, 59, 0.96);
+      color: #fef08a;
+    }
+
+    /* Start Screen - Strictly No Branding */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.25) 0%, rgba(9, 14, 26, 0.72) 100%);
+      pointer-events: auto;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #start-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .start-card {
+      max-width: 680px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 22px;
+      padding: 32px 28px;
+      text-align: center;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .start-title-en {
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-weight: 700;
+      margin: 0 0 12px;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .start-title-kn {
+      font-size: clamp(1.05rem, 2.5vw, 1.45rem);
+      font-weight: 600;
+      margin: 0 0 28px;
+      color: #7dd3fc;
+      line-height: 1.5;
+    }
+
+    #btn-start {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 44px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #082f49;
+      background: linear-gradient(135deg, #38bdf8, #4ade80);
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.4);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    #btn-start:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 36px rgba(56, 189, 248, 0.55);
+    }
+
+    #btn-start:active {
+      transform: scale(0.98);
+    }
+
+    /* Main Teaching UI Wrapper */
+    #teaching-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+    }
+
+    #teaching-ui.visible {
+      display: block;
+    }
+
+    /* Step Educational Panel (Top Left / Top Banner on Mobile) */
+    #step-panel {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: min(410px, calc(100vw - 28px));
+      max-height: calc(100vh - 125px);
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #step-panel.hidden-ui {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+
+    .step-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .step-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .step-title {
+      margin: 4px 0 8px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.38;
+    }
+
+    .step-body {
+      font-size: 0.87rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .step-body p {
+      margin: 0 0 8px;
+    }
+
+    .step-body ul, .step-body ol {
+      margin: 4px 0 8px 18px;
+      padding: 0;
+    }
+
+    .step-body li {
+      margin-bottom: 4px;
+    }
+
+    .bilingual-sep {
+      border-top: 1px dashed rgba(148, 163, 184, 0.26);
+      margin: 8px 0;
+      padding-top: 8px;
+    }
+
+    .kn-text {
+      color: #bae6fd;
+    }
+
+    /* Interactive Step Action Buttons inside Step Panel (e.g. Start 3-Hour Obs, Raisins, etc.) */
+    .step-action-area {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(14, 165, 233, 0.22);
+      color: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(14, 165, 233, 0.38);
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      border-color: transparent;
+      color: #042f2e;
+      font-weight: 700;
+    }
+
+    .action-btn.active-chip {
+      background: #f59e0b;
+      color: #1e293b;
+      border-color: #fbbf24;
+    }
+
+    /* Selected / Active Material Floating Info Chip */
+    #material-card {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      width: min(320px, calc(100vw - 28px));
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      border-radius: 14px;
+      padding: 12px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      display: none;
+      z-index: 12;
+    }
+
+    #material-card.visible {
+      display: block;
+    }
+
+    #material-card.hidden-ui {
+      display: none !important;
+    }
+
+    .material-active-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fde047;
+      margin-bottom: 4px;
+    }
+
+    .material-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .material-desc {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    /* Activity Timer & Milestone Pill (Step 9 & 10) */
+    #timer-panel {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      width: min(330px, calc(100vw - 28px));
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+      display: none;
+      z-index: 11;
+    }
+
+    #timer-panel.visible {
+      display: block;
+    }
+
+    #timer-panel.hidden-ui {
+      display: none !important;
+    }
+
+    .timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .timer-clock {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .timer-sub {
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+
+    .milestone-track {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .milestone-pill {
+      text-align: center;
+      font-size: 0.7rem;
+      padding: 4px 2px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .milestone-pill.reached {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(34, 197, 94, 0.65);
+      color: #86efac;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 7px;
+      background: rgba(51, 65, 85, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.15s linear;
+    }
+
+    /* Data Table & Graph Panel */
+    #data-panel {
+      position: fixed;
+      right: 14px;
+      bottom: 84px;
+      width: min(460px, calc(100vw - 28px));
+      max-height: calc(100vh - 220px);
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      display: none;
+      z-index: 11;
+    }
+
+    #data-panel.visible {
+      display: block;
+    }
+
+    #data-panel.hidden-ui {
+      display: none !important;
+    }
+
+    .data-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: #7dd3fc;
+    }
+
+    table.obs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      margin-bottom: 10px;
+    }
+
+    table.obs-table th, table.obs-table td {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 6px 6px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.obs-table th {
+      background: rgba(30, 41, 59, 0.95);
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .obs-input {
+      width: 64px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 6px;
+      color: #f8fafc;
+      padding: 4px 6px;
+      font-size: 0.76rem;
+      font-family: var(--font-sans);
+    }
+
+    .obs-text-input {
+      width: 100%;
+      min-width: 82px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      color: #f8fafc;
+      padding: 4px 6px;
+      font-size: 0.74rem;
+      font-family: var(--font-sans);
+    }
+
+    .diff-badge {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #4ade80;
+    }
+
+    #graph-container {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    #osmosis-graph {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+
+    /* Quiz Modal Overlay (Only shown at Quiz step after experiment) */
+    #quiz-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(580px, calc(100vw - 24px));
+      max-height: calc(100vh - 130px);
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 18px 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      pointer-events: auto;
+      display: none;
+      z-index: 18;
+    }
+
+    #quiz-panel.visible {
+      display: block;
+    }
+
+    #quiz-panel.hidden-ui {
+      display: none !important;
+    }
+
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .quiz-option:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .quiz-option.correct {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.22);
+      color: #dcfce7;
+    }
+
+    .quiz-option.wrong {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fee2e2;
+    }
+
+    .quiz-feedback {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      background: rgba(30, 41, 59, 0.9);
+      border-left: 4px solid #38bdf8;
+    }
+
+    /* Bottom Teaching Control Bar */
+    #control-bar-wrap {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 20px);
+      z-index: 20;
+      pointer-events: auto;
+    }
+
+    .control-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 999px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .control-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      color: #082f49;
+      border-color: transparent;
+    }
+
+    .ctrl-btn.stop-btn {
+      background: linear-gradient(135deg, #f87171, #ef4444);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .ctrl-btn.toggle-on {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(34, 197, 94, 0.65);
+      color: #86efac;
+    }
+
+    /* Touched / Dragging Focused Bar (Next, Preview, Stop only) */
+    #touch-focus-bar {
+      display: none;
+    }
+
+    body.touch-focus-mode #main-control-bar {
+      display: none;
+    }
+
+    body.touch-focus-mode #touch-focus-bar {
+      display: flex;
+    }
+
+    /* Mobile Mode (Auto via media query OR explicit mobile layout button) */
+    body.mobile-mode #step-panel {
+      top: 10px;
+      left: 10px;
+      width: calc(100vw - 20px);
+      max-height: 33vh;
+      padding: 11px 13px;
+    }
+
+    body.mobile-mode #timer-panel {
+      top: auto;
+      bottom: 76px;
+      right: 10px;
+      width: calc(100vw - 20px);
+      padding: 9px 12px;
+    }
+
+    body.mobile-mode #data-panel {
+      right: 10px;
+      bottom: 76px;
+      width: calc(100vw - 20px);
+      max-height: 44vh;
+    }
+
+    body.mobile-mode #material-card {
+      top: auto;
+      bottom: 76px;
+      right: 10px;
+      width: calc(100vw - 20px);
+    }
+
+    body.mobile-mode #control-bar-wrap {
+      bottom: 10px;
+      width: calc(100vw - 16px);
+      max-width: calc(100vw - 16px);
+    }
+
+    body.mobile-mode .control-bar {
+      width: 100%;
+      justify-content: flex-start;
+      border-radius: 16px;
+      padding: 7px 9px;
+    }
+
+    body.mobile-mode .ctrl-btn {
+      padding: 10px 14px;
+      font-size: 0.84rem;
+    }
+
+    @media (max-width: 768px) {
+      #step-panel {
+        top: 10px;
+        left: 10px;
+        width: calc(100vw - 20px);
+        max-height: 34vh;
+      }
+
+      #data-panel {
+        right: 10px;
+        bottom: 76px;
+        width: calc(100vw - 20px);
+        max-height: 42vh;
+      }
+
+      #timer-panel {
+        top: auto;
+        bottom: 76px;
+        right: 10px;
+        width: calc(100vw - 20px);
+      }
+
+      #material-card {
+        top: auto;
+        bottom: 76px;
+        right: 10px;
+        width: calc(100vw - 20px);
+      }
+
+      #control-bar-wrap {
+        bottom: 10px;
+        width: calc(100vw - 16px);
+      }
+
+      .control-bar {
+        border-radius: 16px;
+      }
+
+      .ctrl-btn {
+        padding: 10px 14px;
+      }
+    }
+
+    #webgl-error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 24px;
+      text-align: center;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="labels-layer">
+    <svg id="leader-svg"></svg>
+    <div id="label-pills-container"></div>
+  </div>
+
+  <!-- Start Screen (No Branding) -->
+  <div id="start-screen">
+    <div class="start-card">
+      <h1 class="start-title-en">Potato Osmometer – How Do Roots Absorb Water?</h1>
+      <h2 class="start-title-kn">ಆಲೂಗಡ್ಡೆ ಪರಾಸರಣ – ಬೇರುಗಳು ನೀರನ್ನು ಹೇಗೆ ಹೀರಿಕೊಳ್ಳುತ್ತವೆ?</h2>
+      <button id="btn-start" type="button">START / ಪ್ರಾರಂಭಿಸಿ</button>
+    </div>
+  </div>
+
+  <!-- Teaching Mode UI -->
+  <div id="teaching-ui">
+    <aside id="step-panel" aria-live="polite">
+      <div class="step-badge-row">
+        <span id="step-badge" class="step-badge">STEP 1</span>
+      </div>
+      <h2 id="step-title" class="step-title"></h2>
+      <div id="step-body" class="step-body"></div>
+      <div id="step-action-area" class="step-action-area"></div>
+    </aside>
+
+    <div id="material-card">
+      <div id="material-active-tag" class="material-active-tag">ACTIVE MATERIAL</div>
+      <div id="material-title" class="material-title"></div>
+      <div id="material-desc" class="material-desc"></div>
+    </div>
+
+    <div id="timer-panel">
+      <div class="timer-header">
+        <span id="timer-label" style="font-size:0.8rem;font-weight:700;color:#e2e8f0;">Simulated Time</span>
+        <span id="timer-clock" class="timer-clock">0h 00m</span>
+      </div>
+      <div id="timer-note" class="timer-sub">Accelerated simulation (2–3 hours in seconds)</div>
+      <div class="progress-bar-wrap">
+        <div id="timer-progress" class="progress-bar-fill"></div>
+      </div>
+      <div class="milestone-track">
+        <div id="ms-0" class="milestone-pill reached">0h</div>
+        <div id="ms-1" class="milestone-pill">1h</div>
+        <div id="ms-2" class="milestone-pill">2h</div>
+        <div id="ms-3" class="milestone-pill">3h</div>
+      </div>
+    </div>
+
+    <section id="data-panel">
+      <h3 id="data-panel-title" class="data-title">Observation Data Table &amp; Graph</h3>
+      <table class="obs-table">
+        <thead>
+          <tr>
+            <th id="th-sno">Sl. No.</th>
+            <th id="th-time">Time</th>
+            <th id="th-sugar">Sugar Solution Level</th>
+            <th id="th-water">Outside Water Level</th>
+          </tr>
+        </thead>
+        <tbody id="obs-tbody"></tbody>
+      </table>
+      <div id="graph-container">
+        <svg id="osmosis-graph" viewBox="0 0 380 155" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </section>
+
+    <div id="quiz-panel"></div>
+
+    <div id="control-bar-wrap">
+      <div id="main-control-bar" class="control-bar" role="toolbar" aria-label="Teaching Controls">
+        <button id="btn-next" class="ctrl-btn primary" type="button">NEXT</button>
+        <button id="btn-review" class="ctrl-btn" type="button">REVIEW</button>
+        <button id="btn-pass" class="ctrl-btn" type="button">PASS</button>
+        <button id="btn-labels" class="ctrl-btn toggle-on" type="button">LABEL ON</button>
+        <button id="btn-lang" class="ctrl-btn" type="button">LANG: BOTH</button>
+        <button id="btn-hide-ui" class="ctrl-btn" type="button">HIDE TEXT</button>
+        <button id="btn-device" class="ctrl-btn" type="button">LAPTOP / MOBILE</button>
+      </div>
+
+      <div id="touch-focus-bar" class="control-bar" role="toolbar" aria-label="Focused Controls">
+        <button id="btn-focus-next" class="ctrl-btn primary" type="button">NEXT</button>
+        <button id="btn-focus-preview" class="ctrl-btn" type="button">PREVIEW</button>
+        <button id="btn-focus-stop" class="ctrl-btn stop-btn" type="button">STOP</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="webgl-error">
+    <div>
+      <h2>WebGL Required</h2>
+      <p>Please enable hardware acceleration or use a modern browser that supports WebGL.</p>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. SCENE INITIALIZATION & PERFORMANCE CHECK
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    } catch (err) {
+      document.getElementById('webgl-error').style.display = 'flex';
+      throw err;
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0f1b2d');
+    scene.fog = new THREE.FogExp2('#0f1b2d', 0.022);
+
+    // =========================================================================
+    // 2. CAMERA INITIALIZATION
+    // =========================================================================
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 6.2, 10.2);
+
+    // =========================================================================
+    // 3. RENDERER INITIALIZATION
+    // =========================================================================
+    const isLowEnd = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEnd ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    // =========================================================================
+    // 4. LIGHTING
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.9);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    keyLight.position.set(6, 12, 7);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(isLowEnd ? 1024 : 2048, isLowEnd ? 1024 : 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 35;
+    keyLight.shadow.camera.left = -10;
+    keyLight.shadow.camera.right = 10;
+    keyLight.shadow.camera.top = 10;
+    keyLight.shadow.camera.bottom = -10;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.75);
+    rimLight.position.set(-7, 6, -6);
+    scene.add(rimLight);
+
+    // Procedural subtle environment map for realistic glass & liquid reflections
+    const pmremGen = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color('#1e293b');
+    const envPanel1 = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+    );
+    envPanel1.position.set(0, 10, 6);
+    envPanel1.lookAt(0, 0, 0);
+    envScene.add(envPanel1);
+    const envPanel2 = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 8),
+      new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide })
+    );
+    envPanel2.position.set(-10, 6, -4);
+    envPanel2.lookAt(0, 0, 0);
+    envScene.add(envPanel2);
+    scene.environment = pmremGen.fromScene(envScene, 0.04).texture;
+    pmremGen.dispose();
+
+    // =========================================================================
+    // PROCEDURAL TEXTURE HELPERS
+    // =========================================================================
+    function createPotatoSkinTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#9c7344';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 4200; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const r = Math.random() * 4 + 0.8;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(116, 78, 38, 0.35)' : 'rgba(196, 154, 102, 0.28)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Potato eyes / lenticels
+      for (let i = 0; i < 38; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        ctx.fillStyle = 'rgba(72, 46, 20, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 5 + Math.random() * 5, 2.5 + Math.random() * 2, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createPotatoFleshTexture(isBoiled = false) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = isBoiled ? '#dfd29b' : '#f4e3a4';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1600; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.fillStyle = isBoiled ? 'rgba(180,165,105,0.22)' : 'rgba(225,200,130,0.26)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createLabTableTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#243044';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 3500; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 512; g += 64) {
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRulerTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, 128, 512);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      const totalMm = 50;
+      for (let mm = 0; mm <= totalMm; mm++) {
+        const y = 490 - (mm / totalMm) * 468;
+        const isCm = mm % 10 === 0;
+        const isHalf = mm % 5 === 0;
+        const w = isCm ? 46 : isHalf ? 30 : 18;
+        ctx.fillRect(0, y, w, isCm ? 2.5 : 1.4);
+        if (isCm) {
+          ctx.fillText(String(mm), 52, y + 5);
+        }
+      }
+      ctx.save();
+      ctx.translate(102, 260);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.fillText('mm SCALE', 0, 0);
+      ctx.restore();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createGraphPaperTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 384;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 512, 384);
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= 512; x += 8) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 384); ctx.stroke();
+      }
+      for (let y = 0; y <= 384; y += 8) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.5;
+      for (let x = 0; x <= 512; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 384); ctx.stroke();
+      }
+      for (let y = 0; y <= 384; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createDataSheetTexture() {
+      const c = document.createElement('canvas');
+      c.width = 384;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 384, 512);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText('DATA RECORD SHEET', 64, 48);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28, 76, 328, 390);
+      for (let y = 126; y < 460; y += 55) {
+        ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(356, y); ctx.stroke();
+      }
+      for (let x = 90; x < 350; x += 88) {
+        ctx.beginPath(); ctx.moveTo(x, 76); ctx.lineTo(x, 466); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSugarJarLabelTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, 244, 116);
+      ctx.fillStyle = '#78350f';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SUGAR', 128, 56);
+      ctx.font = 'bold 26px "Noto Sans Kannada", sans-serif';
+      ctx.fillText('ಸಕ್ಕರೆ', 128, 98);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const skinTexture = createPotatoSkinTexture();
+    const fleshTexture = createPotatoFleshTexture(false);
+    const boiledFleshTexture = createPotatoFleshTexture(true);
+
+    // =========================================================================
+    // 5. LABORATORY TABLE
+    // =========================================================================
+    const labGroup = new THREE.Group();
+    scene.add(labGroup);
+
+    const tableTopMat = new THREE.MeshStandardMaterial({
+      map: createLabTableTexture(),
+      roughness: 0.42,
+      metalness: 0.12
+    });
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(19, 0.55, 11), tableTopMat);
+    tableTop.position.set(0, -0.275, 0);
+    tableTop.receiveShadow = true;
+    labGroup.add(tableTop);
+
+    const woodTrimMat = new THREE.MeshStandardMaterial({ color: 0x5c3d28, roughness: 0.65 });
+    const tableApron = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.6, 10.6), woodTrimMat);
+    tableApron.position.set(0, -0.85, 0);
+    labGroup.add(tableApron);
+
+    // Subtle school lab wall backdrop
+    const backWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(42, 22),
+      new THREE.MeshStandardMaterial({ color: 0x162235, roughness: 0.9 })
+    );
+    backWall.position.set(0, 9.5, -7.5);
+    backWall.receiveShadow = true;
+    labGroup.add(backWall);
+
+    // =========================================================================
+    // INTERACTIVE REGISTRY (For Raycaster, Highlighting, Blinking & Dragging)
+    // =========================================================================
+    const interactiveObjects = []; // { id, meshGroup, basePos, movable, labels: {en, kn}, desc: {en, kn} }
+
+    function registerInteractive(id, meshGroup, labels, desc, movable = true) {
+      meshGroup.userData.interactiveId = id;
+      meshGroup.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.interactiveId = id;
+          if (child.material && child.material.clone && !child.userData.uniqueMat) {
+            child.material = child.material.clone();
+            child.userData.uniqueMat = true;
+            if (child.material.emissive) {
+              child.userData.origEmissive = child.material.emissive.clone();
+              child.userData.origEmissiveIntensity = child.material.emissiveIntensity || 0;
+            }
+          }
+        }
+      });
+      const entry = {
+        id,
+        meshGroup,
+        basePos: meshGroup.position.clone(),
+        labels,
+        desc,
+        movable
+      };
+      interactiveObjects.push(entry);
+      return entry;
+    }
+
+    // =========================================================================
+    // 6. POTATO MODEL & 7. POTATO CAVITY (Realistic Sculpted Osmometer)
+    // =========================================================================
+    // Main Osmometer Assembly (centered on the lab table inside the bowl)
+    const osmometerAssembly = new THREE.Group();
+    osmometerAssembly.position.set(0, 0, 0);
+    scene.add(osmometerAssembly);
+
+    // Bowl bottom thickness sits at y = 0.14; potato rests stably on y = 0.14
+    const BOWL_INNER_FLOOR_Y = 0.14;
+    const POTATO_HEIGHT = 2.65;
+    const POTATO_BASE_RADIUS = 1.48;
+    const CAVITY_TOP_Y = POTATO_HEIGHT;
+    const CAVITY_BOTTOM_Y = 0.72; // Thick intact bottom! Never cut through
+    const CAVITY_RADIUS = 0.76;
+    const INITIAL_LIQUID_Y = 1.48; // Approx halfway in cavity
+
+    function buildPotatoMesh(isBoiled = false, isCutaway = false) {
+      const group = new THREE.Group();
+      const arc = isCutaway ? Math.PI * 1.25 : Math.PI * 2;
+      const phiStart = isCutaway ? Math.PI * 0.88 : 0;
+
+      // Outer Potato Skin Shell (with irregular potato bumps + flat bottom + peeled upper collar)
+      const radialSegs = 48;
+      const heightSegs = 32;
+      const outerGeo = new THREE.CylinderGeometry(1.18, POTATO_BASE_RADIUS, POTATO_HEIGHT, radialSegs, heightSegs, true, phiStart, arc);
+      const pos = outerGeo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i) + POTATO_HEIGHT / 2; // 0 to POTATO_HEIGHT
+        let z = pos.getZ(i);
+        const angle = Math.atan2(z, x);
+        const t = y / POTATO_HEIGHT; // 0 at flat bottom, 1 at top rim
+
+        // Realistic bulbous potato profile (wider in lower-mid, tapering slightly at top)
+        const profile = 0.86 + 0.24 * Math.sin(t * Math.PI * 0.85) - 0.12 * Math.pow(t, 2);
+        const bump =
+          1 +
+          0.075 * Math.sin(angle * 3 + t * 4.2) +
+          0.045 * Math.cos(angle * 5 - t * 6.0) +
+          0.03 * Math.sin(angle * 2 + 0.8);
+
+        const rBase = Math.hypot(x, z);
+        if (rBase > 0.001) {
+          const scale = profile * bump;
+          x *= scale;
+          z *= scale;
+        }
+        pos.setXYZ(i, x, y, z);
+
+        // Peeled upper surface (t > 0.68) blends to pale potato flesh!
+        const c = new THREE.Color();
+        if (t > 0.74) {
+          c.set(isBoiled ? '#dfd29b' : '#f2e09d');
+        } else if (t > 0.64) {
+          c.set(isBoiled ? '#b99c62' : '#c9a667');
+        } else {
+          c.set(isBoiled ? '#8c724b' : '#ffffff');
+        }
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      outerGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      outerGeo.computeVertexNormals();
+
+      const outerMat = new THREE.MeshStandardMaterial({
+        map: skinTexture,
+        vertexColors: true,
+        roughness: isBoiled ? 0.55 : 0.82,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+      });
+      const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+      outerMesh.castShadow = true;
+      outerMesh.receiveShadow = true;
+      group.add(outerMesh);
+
+      // Flat bottom cap using LatheGeometry so phiStart/arc match outer shell & cavity exactly
+      const bottomCapGeo = new THREE.LatheGeometry(
+        [new THREE.Vector2(0.0, 0.005), new THREE.Vector2(POTATO_BASE_RADIUS * 0.9, 0.005)],
+        44,
+        phiStart,
+        arc
+      );
+      const bottomCap = new THREE.Mesh(
+        bottomCapGeo,
+        new THREE.MeshStandardMaterial({
+          map: isBoiled ? boiledFleshTexture : fleshTexture,
+          roughness: 0.7,
+          side: THREE.DoubleSide
+        })
+      );
+      bottomCap.receiveShadow = true;
+      group.add(bottomCap);
+
+      // Top Cut Rim Ring connecting outer surface to cavity inner lip
+      const rimPoints = [];
+      for (let i = 0; i <= 10; i++) {
+        const u = i / 10;
+        const r = THREE.MathUtils.lerp(CAVITY_RADIUS, 1.18 * 0.98, u);
+        const ry = POTATO_HEIGHT - 0.06 * Math.sin(u * Math.PI);
+        rimPoints.push(new THREE.Vector2(r, ry));
+      }
+      const rimGeo = new THREE.LatheGeometry(rimPoints, 44, phiStart, arc);
+      const fleshMat = new THREE.MeshStandardMaterial({
+        map: isBoiled ? boiledFleshTexture : fleshTexture,
+        roughness: isBoiled ? 0.45 : 0.62,
+        side: THREE.DoubleSide
+      });
+      const rimMesh = new THREE.Mesh(rimGeo, fleshMat);
+      rimMesh.castShadow = true;
+      rimMesh.receiveShadow = true;
+      group.add(rimMesh);
+
+      // Deep Carved Cavity Bowl Inside Top (thick intact bottom at CAVITY_BOTTOM_Y)
+      const cavPoints = [];
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const r = Math.sin(u * Math.PI * 0.5) * CAVITY_RADIUS;
+        const cy = CAVITY_BOTTOM_Y + (1 - Math.cos(u * Math.PI * 0.5)) * (CAVITY_TOP_Y - CAVITY_BOTTOM_Y) * 0.52;
+        cavPoints.push(new THREE.Vector2(r, cy));
+      }
+      cavPoints.push(new THREE.Vector2(CAVITY_RADIUS, CAVITY_TOP_Y));
+      const cavGeo = new THREE.LatheGeometry(cavPoints, 44, phiStart, arc);
+      const cavMesh = new THREE.Mesh(cavGeo, fleshMat);
+      cavMesh.receiveShadow = true;
+      group.add(cavMesh);
+
+      // If cutaway mode, add clean vertical cross-section walls aligned to Lathe/Cylinder (sin, cos) angle
+      if (isCutaway) {
+        const wallShape = new THREE.Shape();
+        wallShape.moveTo(0, 0);
+        wallShape.lineTo(POTATO_BASE_RADIUS * 0.9, 0);
+        wallShape.quadraticCurveTo(POTATO_BASE_RADIUS * 1.05, POTATO_HEIGHT * 0.5, 1.16, POTATO_HEIGHT);
+        wallShape.lineTo(CAVITY_RADIUS, POTATO_HEIGHT);
+        wallShape.lineTo(CAVITY_RADIUS, CAVITY_BOTTOM_Y + 0.55);
+        wallShape.quadraticCurveTo(CAVITY_RADIUS * 0.5, CAVITY_BOTTOM_Y, 0, CAVITY_BOTTOM_Y);
+        wallShape.closePath();
+
+        const wallGeo = new THREE.ShapeGeometry(wallShape);
+        const wallMat = new THREE.MeshStandardMaterial({
+          map: isBoiled ? boiledFleshTexture : fleshTexture,
+          color: isBoiled ? 0xd9cb94 : 0xf7e7ad,
+          roughness: 0.65,
+          side: THREE.DoubleSide
+        });
+
+        const cutWallA = new THREE.Mesh(wallGeo, wallMat);
+        cutWallA.rotation.y = phiStart - Math.PI / 2;
+        group.add(cutWallA);
+
+        const cutWallB = new THREE.Mesh(wallGeo, wallMat);
+        cutWallB.rotation.y = phiStart + arc - Math.PI / 2;
+        group.add(cutWallB);
+      }
+
+      return group;
+    }
+
+    const potatoGroup = new THREE.Group();
+    potatoGroup.position.set(0, BOWL_INNER_FLOOR_Y, 0);
+    osmometerAssembly.add(potatoGroup);
+
+    const fullPotatoMesh = buildPotatoMesh(false, false);
+    const cutawayPotatoMesh = buildPotatoMesh(false, true);
+    cutawayPotatoMesh.visible = false;
+    potatoGroup.add(fullPotatoMesh);
+    potatoGroup.add(cutawayPotatoMesh);
+
+    // Optional Peeled Skin Strips (visible during Step 4 peeling animation)
+    const peelGroup = new THREE.Group();
+    potatoGroup.add(peelGroup);
+    peelGroup.visible = false;
+    for (let i = 0; i < 6; i++) {
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.72, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0x8b5e34, roughness: 0.85 })
+      );
+      const a = (i / 6) * Math.PI * 2;
+      strip.position.set(Math.cos(a) * 1.18, 2.0, Math.sin(a) * 1.18);
+      strip.rotation.y = -a;
+      strip.rotation.z = 0.35;
+      peelGroup.add(strip);
+    }
+
+    registerInteractive(
+      'potato',
+      potatoGroup,
+      { en: 'Potato Osmometer', kn: 'ಆಲೂಗಡ್ಡೆ ಪರಾಸರಣ ಮಾಪಕ' },
+      {
+        en: 'Peeled raw potato with flat base and deep carved cavity. Living potato cells act as selectively permeable membranes.',
+        kn: 'ಸಿಪ್ಪೆ ತೆಗೆದ, ಸಮತಟ್ಟಾದ ತಳ ಮತ್ತು ಆಳವಾದ ಗುಳಿಯುಳ್ಳ ಹಸಿ ಆಲೂಗಡ್ಡೆ. ಜೀವಂತ ಕೋಶಗಳು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಯಂತೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ.'
+      },
+      true
+    );
+
+    // =========================================================================
+    // 8. SUGAR SOLUTION INSIDE CAVITY (With Meniscus & Smooth Level Rise)
+    // =========================================================================
+    const sugarSolutionGroup = new THREE.Group();
+    potatoGroup.add(sugarSolutionGroup);
+
+    const sugarSolutionMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfef08a,
+      emissive: 0x713f12,
+      emissiveIntensity: 0.08,
+      roughness: 0.08,
+      metalness: 0.0,
+      transmission: 0.78,
+      transparent: true,
+      opacity: 0.88,
+      ior: 1.38,
+      thickness: 0.8
+    });
+
+    // Cylindrical body from CAVITY_BOTTOM_Y up to current liquid height
+    const solCylGeo = new THREE.CylinderGeometry(CAVITY_RADIUS * 0.94, CAVITY_RADIUS * 0.72, 1, 36);
+    solCylGeo.translate(0, 0.5, 0);
+    const solMesh = new THREE.Mesh(solCylGeo, sugarSolutionMat);
+    solMesh.position.y = CAVITY_BOTTOM_Y + 0.04;
+    sugarSolutionGroup.add(solMesh);
+
+    // Concave Meniscus Surface Ring at top of sugar solution
+    const meniscusGeo = new THREE.TorusGeometry(CAVITY_RADIUS * 0.89, 0.045, 12, 36);
+    const meniscusMesh = new THREE.Mesh(
+      meniscusGeo,
+      new THREE.MeshPhysicalMaterial({
+        color: 0xfef9c3,
+        roughness: 0.05,
+        transmission: 0.82,
+        transparent: true,
+        opacity: 0.92,
+        ior: 1.4
+      })
+    );
+    meniscusMesh.rotation.x = Math.PI / 2;
+    sugarSolutionGroup.add(meniscusMesh);
+
+    // Top liquid disc with subtle sheen
+    const solSurfaceDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(CAVITY_RADIUS * 0.92, 36),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xfef3c7,
+        roughness: 0.06,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.72
+      })
+    );
+    solSurfaceDisc.rotation.x = -Math.PI / 2;
+    sugarSolutionGroup.add(solSurfaceDisc);
+
+    let currentSolutionHeightY = INITIAL_LIQUID_Y;
+    function setSugarSolutionHeight(targetY) {
+      currentSolutionHeightY = targetY;
+      const h = Math.max(0.05, targetY - (CAVITY_BOTTOM_Y + 0.04));
+      solMesh.scale.set(1, h, 1);
+      meniscusMesh.position.y = targetY + 0.025;
+      solSurfaceDisc.position.y = targetY;
+    }
+    setSugarSolutionHeight(INITIAL_LIQUID_Y);
+
+    registerInteractive(
+      'sugar_solution',
+      sugarSolutionGroup,
+      { en: 'Concentrated Sugar Solution', kn: 'ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣ' },
+      {
+        en: 'Prepared by dissolving 3 tablespoons of sugar in 2 tablespoons of water. Lower water concentration draws water in by osmosis.',
+        kn: '2 ಚಮಚ ನೀರಿನಲ್ಲಿ 3 ಚಮಚ ಸಕ್ಕರೆ ಕರಗಿಸಿ ತಯಾರಿಸಿದ ಗಾಢ ದ್ರಾವಣ. ಇದರಲ್ಲಿ ನೀರಿನ ಸಾಂದ್ರತೆ ಕಡಿಮೆ ಇರುವುದರಿಂದ ನೀರು ಒಳಗೆ ಹರಿಯುತ್ತದೆ.'
+      },
+      false
+    );
+
+    // =========================================================================
+    // 9. TOOTHPICK LEVEL MARKER (Fixed at Initial Level – 0 mm)
+    // =========================================================================
+    const toothpickMarkerGroup = new THREE.Group();
+    // Pierces inner wall so sharp tip sits cleanly at CAVITY_RADIUS * 0.86 at y = INITIAL_LIQUID_Y
+    toothpickMarkerGroup.position.set(0, INITIAL_LIQUID_Y, 0);
+    potatoGroup.add(toothpickMarkerGroup);
+
+    const toothpickMat = new THREE.MeshStandardMaterial({ color: 0xe6c280, roughness: 0.55 });
+    const pinShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.35, 12), toothpickMat);
+    pinShaft.rotation.z = Math.PI / 2 - 0.14;
+    pinShaft.position.set(0.86, 0.09, 0);
+    pinShaft.castShadow = true;
+    toothpickMarkerGroup.add(pinShaft);
+
+    const pinTip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.14, 12), toothpickMat);
+    pinTip.rotation.z = Math.PI / 2 - 0.14;
+    pinTip.position.set(0.22, 0.0, 0);
+    toothpickMarkerGroup.add(pinTip);
+
+    // Small red pin-head collar outside the wall for clear visibility on mobile
+    const pinHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 })
+    );
+    pinHead.position.set(1.52, 0.19, 0);
+    toothpickMarkerGroup.add(pinHead);
+
+    registerInteractive(
+      'toothpick_marker',
+      toothpickMarkerGroup,
+      { en: 'Toothpick Marker (Initial Level – 0 mm)', kn: 'ಟೂತ್ಪಿಕ್ ಗುರುತು (ಆರಂಭಿಕ ಮಟ್ಟ – 0 ಮಿ.ಮೀ.)' },
+      {
+        en: 'Fixed stationary marker pinned at the exact initial sugar solution level (0 mm) to measure any rise.',
+        kn: 'ದ್ರಾವಣದ ಏರಿಕೆಯನ್ನು ಅಳೆಯಲು ಆರಂಭಿಕ ಮಟ್ಟಕ್ಕೆ (0 ಮಿ.ಮೀ.) ಸರಿಯಾಗಿ ಗುರುತು ಮಾಡಿರುವ ಸ್ಥಿರ ಟೂತ್ಪಿಕ್.'
+      },
+      false
+    );
+
+    // =========================================================================
+    // 10. TRANSPARENT WATER BOWL (Holds Potato Upright; Water Below Sugar Level)
+    // =========================================================================
+    const waterBowlGroup = new THREE.Group();
+    osmometerAssembly.add(waterBowlGroup);
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe,
+      roughness: 0.06,
+      metalness: 0.0,
+      transmission: 0.9,
+      transparent: true,
+      opacity: 0.38,
+      ior: 1.5,
+      thickness: 0.35,
+      side: THREE.DoubleSide
+    });
+
+    const bowlPts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(2.15, 0.0),
+      new THREE.Vector2(2.55, 0.45),
+      new THREE.Vector2(2.85, 2.05),
+      new THREE.Vector2(2.94, 2.15),
+      new THREE.Vector2(2.74, 2.15),
+      new THREE.Vector2(2.45, 0.55),
+      new THREE.Vector2(2.05, 0.14),
+      new THREE.Vector2(0.0, 0.14)
+    ];
+    const bowlGeo = new THREE.LatheGeometry(bowlPts, 52);
+    const bowlMesh = new THREE.Mesh(bowlGeo, glassMat);
+    bowlMesh.castShadow = true;
+    bowlMesh.receiveShadow = true;
+    waterBowlGroup.add(bowlMesh);
+
+    // Subtle measurement tick rings on glass bowl
+    for (let k = 1; k <= 3; k++) {
+      const tick = new THREE.Mesh(
+        new THREE.TorusGeometry(2.58 + k * 0.08, 0.008, 6, 48, Math.PI * 0.32),
+        new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55 })
+      );
+      tick.rotation.x = Math.PI / 2;
+      tick.rotation.z = -0.5;
+      tick.position.y = 0.45 + k * 0.42;
+      waterBowlGroup.add(tick);
+    }
+
+    // Outside Clean Water (kept strictly BELOW sugar solution level: y = 1.05 < INITIAL_LIQUID_Y + BOWL_INNER_FLOOR_Y = 1.62)
+    const OUTSIDE_WATER_TOP_Y = 1.12;
+    const outerWaterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      roughness: 0.05,
+      transmission: 0.82,
+      transparent: true,
+      opacity: 0.52,
+      ior: 1.333,
+      thickness: 1.2
+    });
+    const outerWaterGeo = new THREE.CylinderGeometry(2.54, 2.18, OUTSIDE_WATER_TOP_Y - BOWL_INNER_FLOOR_Y, 44);
+    outerWaterGeo.translate(0, (OUTSIDE_WATER_TOP_Y - BOWL_INNER_FLOOR_Y) / 2 + BOWL_INNER_FLOOR_Y, 0);
+    const outerWaterMesh = new THREE.Mesh(outerWaterGeo, outerWaterMat);
+    waterBowlGroup.add(outerWaterMesh);
+
+    registerInteractive(
+      'water_bowl',
+      waterBowlGroup,
+      { en: 'Transparent Water Bowl', kn: 'ಪಾರದರ್ಶಕ ನೀರಿನ ಬಟ್ಟಲು' },
+      {
+        en: 'Clear glass bowl filled with pure water kept strictly below the potato cavity sugar solution level.',
+        kn: 'ಆಲೂಗಡ್ಡೆಯ ಗುಳಿಯ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಮಟ್ಟಕ್ಕಿಂತ ಕೆಳಗೆ ಶುದ್ಧ ನೀರನ್ನು ತುಂಬಿರುವ ಪಾರದರ್ಶಕ ಬಟ್ಟಲು.'
+      },
+      false
+    );
+
+    // =========================================================================
+    // 11. ADDITIONAL LABORATORY MATERIALS ON THE TABLE
+    // =========================================================================
+    // A. Sugar Container (Jar with Sugar Crystals & Label)
+    const sugarContainerGroup = new THREE.Group();
+    sugarContainerGroup.position.set(-4.8, 0, -1.3);
+    scene.add(sugarContainerGroup);
+
+    const jarBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.75, 1.55, 32),
+      glassMat.clone()
+    );
+    jarBody.position.y = 0.78;
+    jarBody.castShadow = true;
+    sugarContainerGroup.add(jarBody);
+
+    const sugarFill = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.68, 1.08, 28),
+      new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.9 })
+    );
+    sugarFill.position.y = 0.56;
+    sugarContainerGroup.add(sugarFill);
+
+    const jarLid = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.78, 0.78, 0.22, 32),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.2 })
+    );
+    jarLid.position.y = 1.62;
+    sugarContainerGroup.add(jarLid);
+
+    const jarLabel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.765, 0.765, 0.65, 24, 1, true, -0.7, 1.4),
+      new THREE.MeshStandardMaterial({ map: createSugarJarLabelTexture(), roughness: 0.5 })
+    );
+    jarLabel.position.y = 0.82;
+    sugarContainerGroup.add(jarLabel);
+
+    registerInteractive(
+      'sugar_container',
+      sugarContainerGroup,
+      { en: 'Sugar Container', kn: 'ಸಕ್ಕರೆ ಡಬ್ಬಿ' },
+      {
+        en: 'Contains sugar crystals. 3 tablespoons of sugar are dissolved in 2 tablespoons of water.',
+        kn: 'ಸಕ್ಕರೆ ಹರಳುಗಳನ್ನು ಹೊಂದಿದೆ. 2 ಚಮಚ ನೀರಿನಲ್ಲಿ 3 ಚಮಚ ಸಕ್ಕರೆ ಕರಗಿಸಲಾಗುತ್ತದೆ.'
+      }
+    );
+
+    // B. Water Beaker (Mixing Container for Step 5)
+    const beakerGroup = new THREE.Group();
+    beakerGroup.position.set(-4.3, 0, 1.55);
+    scene.add(beakerGroup);
+
+    const beakerGlass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.64, 1.45, 32, 1, true),
+      glassMat.clone()
+    );
+    beakerGlass.position.y = 0.73;
+    beakerGlass.castShadow = true;
+    beakerGroup.add(beakerGlass);
+
+    const beakerBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.64, 0.64, 0.08, 32),
+      glassMat.clone()
+    );
+    beakerBase.position.y = 0.04;
+    beakerGroup.add(beakerBase);
+
+    const beakerWater = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.61, 0.59, 0.72, 28),
+      outerWaterMat.clone()
+    );
+    beakerWater.position.y = 0.42;
+    beakerGroup.add(beakerWater);
+
+    // Sugar crystals pile inside beaker (visible during Step 5 dissolving)
+    const beakerSugarPile = new THREE.Mesh(
+      new THREE.ConeGeometry(0.42, 0.25, 20),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.95 })
+    );
+    beakerSugarPile.position.y = 0.18;
+    beakerSugarPile.visible = false;
+    beakerGroup.add(beakerSugarPile);
+
+    registerInteractive(
+      'water_beaker',
+      beakerGroup,
+      { en: 'Water Beaker', kn: 'ನೀರಿನ ಬೀಕರ್' },
+      {
+        en: 'Beaker holding clean water used to prepare the concentrated sugar solution and fill the bowl.',
+        kn: 'ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣ ತಯಾರಿಸಲು ಮತ್ತು ಬಟ್ಟಲಿಗೆ ಹಾಕಲು ಶುದ್ಧ ನೀರನ್ನು ಹೊಂದಿರುವ ಬೀಕರ್.'
+      }
+    );
+
+    // C. Small Spoon (Stainless Steel)
+    const spoonGroup = new THREE.Group();
+    spoonGroup.position.set(-2.5, 0.08, 2.7);
+    spoonGroup.rotation.y = 0.35;
+    scene.add(spoonGroup);
+
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.22, metalness: 0.88 });
+    const spoonHandle = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.04, 0.14), steelMat);
+    spoonHandle.position.set(0.4, 0.05, 0);
+    spoonHandle.castShadow = true;
+    spoonGroup.add(spoonHandle);
+
+    const spoonBowl = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 20, 14, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45),
+      steelMat
+    );
+    spoonBowl.scale.set(1.35, 0.55, 0.95);
+    spoonBowl.position.set(-0.48, 0.06, 0);
+    spoonBowl.castShadow = true;
+    spoonGroup.add(spoonBowl);
+
+    registerInteractive(
+      'spoon',
+      spoonGroup,
+      { en: 'Spoon', kn: 'ಚಮಚ' },
+      {
+        en: 'Used to carefully carve the cavity inside the potato and stir the sugar solution until dissolved.',
+        kn: 'ಆಲೂಗಡ್ಡೆಯ ಒಳಗೆ ಗುಳಿಯನ್ನು ಕೊರೆಯಲು ಮತ್ತು ಸಕ್ಕರೆ ದ್ರಾವಣವನ್ನು ಚೆನ್ನಾಗಿ ಕಲಕಲು ಬಳಸಲಾಗುತ್ತದೆ.'
+      }
+    );
+
+    // D. Extra Toothpicks Bundle on Table
+    const toothpicksTableGroup = new THREE.Group();
+    toothpicksTableGroup.position.set(-2.3, 0.05, -2.55);
+    scene.add(toothpicksTableGroup);
+
+    for (let i = 0; i < 7; i++) {
+      const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.35, 8), toothpickMat);
+      tp.rotation.z = Math.PI / 2;
+      tp.rotation.y = (i - 3) * 0.12;
+      tp.position.set(0, (i % 2) * 0.04, (i - 3) * 0.08);
+      tp.castShadow = true;
+      toothpicksTableGroup.add(tp);
+    }
+
+    registerInteractive(
+      'toothpicks',
+      toothpicksTableGroup,
+      { en: 'Toothpicks', kn: 'ಟೂತ್ಪಿಕ್‌ಗಳು' },
+      {
+        en: 'Used to pin and mark the exact initial level of the sugar solution inside the potato cavity.',
+        kn: 'ಆಲೂಗಡ್ಡೆಯ ಗುಳಿಯೊಳಗಿನ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಆರಂಭಿಕ ಮಟ್ಟವನ್ನು ಗುರುತಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ.'
+      }
+    );
+
+    // E. Measuring Ruler (Precision mm scale; also animates vertically in Step 10!)
+    const rulerGroup = new THREE.Group();
+    rulerGroup.position.set(3.2, 0.04, 2.35);
+    rulerGroup.rotation.x = -Math.PI / 2;
+    rulerGroup.rotation.z = 0.25;
+    scene.add(rulerGroup);
+
+    const rulerMat = new THREE.MeshStandardMaterial({ map: createRulerTexture(), roughness: 0.4 });
+    const rulerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.6, 0.06), rulerMat);
+    rulerMesh.castShadow = true;
+    rulerGroup.add(rulerMesh);
+
+    registerInteractive(
+      'ruler',
+      rulerGroup,
+      { en: 'Measuring Ruler (mm)', kn: 'ಅಳತೆಪಟ್ಟಿ (ಮಿ.ಮೀ.)' },
+      {
+        en: 'Measures the exact vertical rise of the sugar solution above the toothpick marker in millimetres (mm).',
+        kn: 'ಟೂತ್ಪಿಕ್ ಗುರುತಿಗಿಂತ ದ್ರಾವಣವು ಎಷ್ಟು ಮಿಲಿಮೀಟರ್ (mm) ಮೇಲಕ್ಕೆ ಏರಿದೆ ಎಂಬುದನ್ನು ಅಳೆಯುತ್ತದೆ.'
+      }
+    );
+
+    // F. Measuring Tape
+    const tapeGroup = new THREE.Group();
+    tapeGroup.position.set(4.5, 0.14, 2.55);
+    scene.add(tapeGroup);
+
+    const tapeRoll = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.52, 0.52, 0.24, 28),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 })
+    );
+    tapeRoll.castShadow = true;
+    tapeGroup.add(tapeRoll);
+
+    const tapeTail = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.02, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.5 })
+    );
+    tapeTail.position.set(-0.75, -0.1, 0.35);
+    tapeTail.rotation.y = 0.3;
+    tapeGroup.add(tapeTail);
+
+    registerInteractive(
+      'measuring_tape',
+      tapeGroup,
+      { en: 'Measuring Tape', kn: 'ಅಳತೆ ಟೇಪ್' },
+      {
+        en: 'Flexible measuring tape for checking container height and potato dimensions.',
+        kn: 'ಬಟ್ಟಲು ಮತ್ತು ಆಲೂಗಡ್ಡೆಯ ಎತ್ತರವನ್ನು ಅಳೆಯಲು ಬಳಸುವ ಅಳತೆ ಟೇಪ್.'
+      }
+    );
+
+    // G. Pencil
+    const pencilGroup = new THREE.Group();
+    pencilGroup.position.set(4.75, 0.07, 0.9);
+    pencilGroup.rotation.y = -0.45;
+    scene.add(pencilGroup);
+
+    const pencilBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 2.1, 6),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 })
+    );
+    pencilBody.rotation.z = Math.PI / 2;
+    pencilBody.castShadow = true;
+    pencilGroup.add(pencilBody);
+
+    const pencilTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.06, 0.28, 6),
+      new THREE.MeshStandardMaterial({ color: 0xe6c280, roughness: 0.6 })
+    );
+    pencilTip.rotation.z = -Math.PI / 2;
+    pencilTip.position.x = 1.19;
+    pencilGroup.add(pencilTip);
+
+    const pencilEraser = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.062, 0.062, 0.16, 12),
+      new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.7 })
+    );
+    pencilEraser.rotation.z = Math.PI / 2;
+    pencilEraser.position.x = -1.12;
+    pencilGroup.add(pencilEraser);
+
+    registerInteractive(
+      'pencil',
+      pencilGroup,
+      { en: 'Pencil', kn: 'ಪೆನ್ಸಿಲ್' },
+      {
+        en: 'Used for recording measurements and plotting the osmosis graph on graph paper.',
+        kn: 'ಅಳತೆಗಳನ್ನು ದಾಖಲಿಸಲು ಮತ್ತು ಗ್ರಾಫ್ ಕಾಗದದ ಮೇಲೆ ನಕ್ಷೆ ಬಿಡಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ.'
+      }
+    );
+
+    // H. Graph Paper & Data Recording Sheet
+    const graphPaperGroup = new THREE.Group();
+    graphPaperGroup.position.set(4.4, 0.015, -0.5);
+    graphPaperGroup.rotation.y = -0.14;
+    scene.add(graphPaperGroup);
+
+    const graphSheet = new THREE.Mesh(
+      new THREE.BoxGeometry(2.3, 0.02, 1.75),
+      new THREE.MeshStandardMaterial({ map: createGraphPaperTexture(), roughness: 0.85 })
+    );
+    graphSheet.receiveShadow = true;
+    graphPaperGroup.add(graphSheet);
+
+    registerInteractive(
+      'graph_paper',
+      graphPaperGroup,
+      { en: 'Graph Paper', kn: 'ಗ್ರಾಫ್ ಪೇಪರ್' },
+      {
+        en: 'Used to plot the rise in sugar solution level (mm) against time (hours).',
+        kn: 'ಸಮಯಕ್ಕೆ ಅನುಗುಣವಾಗಿ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಮಟ್ಟದ ಏರಿಕೆಯನ್ನು (mm) ಗ್ರಾಫ್ ಮೂಲಕ ಗುರುತಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ.'
+      }
+    );
+
+    const dataSheetGroup = new THREE.Group();
+    dataSheetGroup.position.set(4.6, 0.022, -2.5);
+    dataSheetGroup.rotation.y = 0.18;
+    scene.add(dataSheetGroup);
+
+    const dataSheetMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.02, 2.15),
+      new THREE.MeshStandardMaterial({ map: createDataSheetTexture(), roughness: 0.85 })
+    );
+    dataSheetMesh.receiveShadow = true;
+    dataSheetGroup.add(dataSheetMesh);
+
+    registerInteractive(
+      'data_sheet',
+      dataSheetGroup,
+      { en: 'Data Recording Sheet', kn: 'ದತ್ತಾಂಶ ಕೋಷ್ಟಕ' },
+      {
+        en: 'Observation sheet to record hourly changes in liquid level inside the potato and outside bowl.',
+        kn: 'ಪ್ರತಿ ಗಂಟೆಗೊಮ್ಮೆ ಆಲೂಗಡ್ಡೆಯ ಒಳಗಿನ ಮತ್ತು ಹೊರಗಿನ ನೀರಿನ ಮಟ್ಟವನ್ನು ದಾಖಲಿಸುವ ಹಾಳೆ.'
+      }
+    );
+
+    // I. Optional Second Potato (For Boiled Potato Comparison - Step 11)
+    const boiledSetupGroup = new THREE.Group();
+    boiledSetupGroup.position.set(-4.4, 0, -3.4);
+    scene.add(boiledSetupGroup);
+
+    const boiledBowl = new THREE.Mesh(bowlGeo, glassMat.clone());
+    boiledBowl.scale.set(0.68, 0.68, 0.68);
+    boiledSetupGroup.add(boiledBowl);
+
+    const boiledWater = new THREE.Mesh(outerWaterGeo, outerWaterMat.clone());
+    boiledWater.scale.set(0.68, 0.68, 0.68);
+    boiledSetupGroup.add(boiledWater);
+
+    const boiledPotatoMesh = buildPotatoMesh(true, false);
+    boiledPotatoMesh.scale.set(0.68, 0.68, 0.68);
+    boiledPotatoMesh.position.y = BOWL_INNER_FLOOR_Y * 0.68;
+    boiledSetupGroup.add(boiledPotatoMesh);
+
+    const boiledSolutionMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(CAVITY_RADIUS * 0.6, CAVITY_RADIUS * 0.48, 0.52, 24),
+      sugarSolutionMat.clone()
+    );
+    boiledSolutionMesh.position.y = 0.85;
+    boiledSetupGroup.add(boiledSolutionMesh);
+
+    const boiledPin = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.85, 8), toothpickMat);
+    boiledPin.rotation.z = Math.PI / 2 - 0.15;
+    boiledPin.position.set(0.55, 1.12, 0);
+    boiledSetupGroup.add(boiledPin);
+
+    registerInteractive(
+      'boiled_potato',
+      boiledSetupGroup,
+      { en: 'Boiled Potato (Comparison)', kn: 'ಬೇಯಿಸಿದ ಆಲೂಗಡ್ಡೆ (ಹೋಲಿಕೆ)' },
+      {
+        en: 'Boiling damages living cell structures and selectively permeable membranes, greatly reducing or disrupting osmosis.',
+        kn: 'ಕುದಿಸುವುದರಿಂದ ಜೀವಂತ ಕೋಶ ರಚನೆ ಮತ್ತು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆ ಹಾನಿಗೊಳಗಾಗುತ್ತದೆ; ಆದ್ದರಿಂದ ಸಾಮಾನ್ಯ ಪರಾಸರಣ ಕ್ರಿಯೆ ನಡೆಯುವುದಿಲ್ಲ.'
+      }
+    );
+
+    // =========================================================================
+    // 12 & 13. DEDICATED SCIENTIFIC DIORAMAS (STEPS 1, 2, 8, RAISINS)
+    // =========================================================================
+    // A. Step 1: Root Hair Cell & Soil Water Absorption Diorama
+    const rootDioramaGroup = new THREE.Group();
+    rootDioramaGroup.position.set(0, 1.2, 0);
+    rootDioramaGroup.visible = false;
+    scene.add(rootDioramaGroup);
+
+    // Main plant root cylinder + root hair protrusion
+    const rootBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.55, 3.2, 24),
+      new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.75, transparent: true, opacity: 0.85 })
+    );
+    rootBody.position.set(2.1, 0.6, 0);
+    rootDioramaGroup.add(rootBody);
+
+    const rootHairMembrane = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.38, 2.3, 12, 24),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x86efac,
+        roughness: 0.2,
+        transmission: 0.65,
+        transparent: true,
+        opacity: 0.55
+      })
+    );
+    rootHairMembrane.rotation.z = Math.PI / 2;
+    rootHairMembrane.position.set(0.4, 0.5, 0);
+    rootDioramaGroup.add(rootHairMembrane);
+
+    // Soil particles around left side
+    const soilGeo = new THREE.DodecahedronGeometry(0.24, 0);
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x573b26, roughness: 0.95 });
+    for (let i = 0; i < 24; i++) {
+      const sp = new THREE.Mesh(soilGeo, soilMat);
+      sp.position.set(
+        -2.8 + Math.random() * 2.4,
+        -0.4 + Math.random() * 2.0,
+        (Math.random() - 0.5) * 2.4
+      );
+      sp.scale.setScalar(0.6 + Math.random() * 0.9);
+      rootDioramaGroup.add(sp);
+    }
+
+    // Animated root water molecules
+    const rootWaterParticles = [];
+    const waterSphereGeo = new THREE.SphereGeometry(0.085, 14, 14);
+    const waterSphereMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.45,
+      roughness: 0.15
+    });
+    for (let i = 0; i < 22; i++) {
+      const m = new THREE.Mesh(waterSphereGeo, waterSphereMat);
+      m.userData.phase = i / 22;
+      m.userData.offsetY = (Math.random() - 0.5) * 0.45;
+      m.userData.offsetZ = (Math.random() - 0.5) * 0.45;
+      rootDioramaGroup.add(m);
+      rootWaterParticles.push(m);
+    }
+
+    registerInteractive(
+      'root_cell',
+      rootDioramaGroup,
+      { en: 'Plant Root Hair Cell', kn: 'ಸಸ್ಯದ ಬೇರು ರೋಮ ಕೋಶ' },
+      {
+        en: 'Root hair cells absorb water from soil through osmosis across their selectively permeable membrane.',
+        kn: 'ಬೇರು ರೋಮ ಕೋಶಗಳು ಮಣ್ಣಿನಿಂದ ನೀರನ್ನು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಯ ಮೂಲಕ ಪರಾಸರಣ ಕ್ರಿಯೆಯಿಂದ ಹೀರಿಕೊಳ್ಳುತ್ತವೆ.'
+      },
+      false
+    );
+
+    // B. Step 2: Microscopic Two-Compartment Osmosis Demonstration
+    const microOsmosisGroup = new THREE.Group();
+    microOsmosisGroup.position.set(0, 1.4, 0);
+    microOsmosisGroup.visible = false;
+    scene.add(microOsmosisGroup);
+
+    const chamberBox = new THREE.Mesh(
+      new THREE.BoxGeometry(6.2, 2.8, 2.6),
+      glassMat.clone()
+    );
+    microOsmosisGroup.add(chamberBox);
+
+    // Selectively permeable membrane divider in the middle (with visible pores)
+    const membraneWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 2.75, 2.55),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4, transparent: true, opacity: 0.65 })
+    );
+    microOsmosisGroup.add(membraneWall);
+
+    for (let r = -2; r <= 2; r++) {
+      for (let c = -2; c <= 2; c++) {
+        const pore = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.08, 0.18, 10),
+          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        );
+        pore.rotation.z = Math.PI / 2;
+        pore.position.set(0, r * 0.48, c * 0.45);
+        microOsmosisGroup.add(pore);
+      }
+    }
+
+    const microWaterGroup = new THREE.Group();
+    microOsmosisGroup.add(microWaterGroup);
+    const microWaterParticles = [];
+    for (let i = 0; i < 34; i++) {
+      const wp = new THREE.Mesh(waterSphereGeo, waterSphereMat);
+      wp.userData.phase = Math.random();
+      wp.userData.speed = 0.14 + Math.random() * 0.12;
+      wp.userData.y = (Math.random() - 0.5) * 2.1;
+      wp.userData.z = (Math.random() - 0.5) * 1.9;
+      microWaterGroup.add(wp);
+      microWaterParticles.push(wp);
+    }
+    registerInteractive(
+      'water_molecules',
+      microWaterGroup,
+      { en: 'Water Molecules', kn: 'ನೀರಿನ ಕಣಗಳು' },
+      {
+        en: 'Small water molecules pass freely through the pores of the selectively permeable membrane toward lower water concentration.',
+        kn: 'ಸಣ್ಣ ನೀರಿನ ಕಣಗಳು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಯ ರಂಧ್ರಗಳ ಮೂಲಕ ಕಡಿಮೆ ನೀರಿನ ಸಾಂದ್ರತೆಯ ಕಡೆಗೆ ಸುಲಭವಾಗಿ ಚಲಿಸುತ್ತವೆ.'
+      },
+      false
+    );
+
+    const sugarParticleGeo = new THREE.SphereGeometry(0.15, 14, 14);
+    const sugarParticleMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.35,
+      roughness: 0.25
+    });
+    const microSugarGroup = new THREE.Group();
+    microOsmosisGroup.add(microSugarGroup);
+    const microSugarParticles = [];
+    for (let i = 0; i < 20; i++) {
+      const sp = new THREE.Mesh(sugarParticleGeo, sugarParticleMat);
+      sp.position.set(0.45 + Math.random() * 2.3, (Math.random() - 0.5) * 2.1, (Math.random() - 0.5) * 1.9);
+      sp.userData.base = sp.position.clone();
+      sp.userData.seed = Math.random() * 10;
+      microSugarGroup.add(sp);
+      microSugarParticles.push(sp);
+    }
+    registerInteractive(
+      'sugar_particles',
+      microSugarGroup,
+      { en: 'Dissolved Sugar Particles', kn: 'ಕರಗಿದ ಸಕ್ಕರೆ ಕಣಗಳು' },
+      {
+        en: 'Larger dissolved sugar molecules cannot easily cross the selectively permeable membrane, lowering the water concentration on this side.',
+        kn: 'ದೊಡ್ಡ ಸಕ್ಕರೆ ಕಣಗಳು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಯನ್ನು ದಾಟಲು ಸಾಧ್ಯವಿಲ್ಲ; ಇವು ಈ ಭಾಗದಲ್ಲಿ ನೀರಿನ ಸಾಂದ್ರತೆಯನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತವೆ.'
+      },
+      false
+    );
+
+    // C. Step 8 & Cutaway: Living Potato Tissue Cells & Animated Water Flow
+    const tissueFlowGroup = new THREE.Group();
+    tissueFlowGroup.position.set(0, BOWL_INNER_FLOOR_Y, 0);
+    tissueFlowGroup.visible = false;
+    scene.add(tissueFlowGroup);
+
+    // Build 3 layers of living plant cells inside the cutaway wall section (outer water -> tissue -> cavity)
+    const cellWallMat = new THREE.MeshStandardMaterial({
+      color: 0xa3e635,
+      roughness: 0.6,
+      transparent: true,
+      opacity: 0.58
+    });
+    const cellMembraneMat = new THREE.MeshStandardMaterial({
+      color: 0xfde047,
+      roughness: 0.4,
+      transparent: true,
+      opacity: 0.48
+    });
+    const vacuoleMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      roughness: 0.2,
+      transparent: true,
+      opacity: 0.48
+    });
+
+    for (let layer = 0; layer < 3; layer++) {
+      for (let row = 0; row < 3; row++) {
+        const cell = new THREE.Group();
+        const rDist = 0.85 + layer * 0.17;
+        const theta = 0.95; // Inside the front cutaway window (23 deg .. 158 deg)
+        cell.position.set(
+          Math.sin(theta) * rDist,
+          1.08 + row * 0.25,
+          Math.cos(theta) * rDist
+        );
+        cell.rotation.y = theta;
+        const cw = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.21, 0.15), cellWallMat);
+        const cm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.17, 0.12), cellMembraneMat);
+        const vac = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), vacuoleMat);
+        cell.add(cw, cm, vac);
+        tissueFlowGroup.add(cell);
+      }
+    }
+
+    // Blue water molecules moving from outside bowl water -> THROUGH potato tissue cells -> into inner sugar cavity
+    const osmosisFlowParticles = [];
+    const flowParticleGeo = new THREE.SphereGeometry(0.055, 12, 12);
+    for (let i = 0; i < 36; i++) {
+      const fp = new THREE.Mesh(flowParticleGeo, waterSphereMat);
+      fp.userData.phase = i / 36;
+      fp.userData.theta = 0.65 + (Math.random() - 0.5) * 0.65;
+      fp.userData.yOffset = (Math.random() - 0.5) * 0.35;
+      tissueFlowGroup.add(fp);
+      osmosisFlowParticles.push(fp);
+    }
+
+    // 3D Water Movement Arrows (visible when LABEL ON in Steps 8, 9, 10, 12)
+    const waterArrowsGroup = new THREE.Group();
+    waterArrowsGroup.position.set(0, BOWL_INNER_FLOOR_Y, 0);
+    waterArrowsGroup.visible = false;
+    scene.add(waterArrowsGroup);
+    [0.55, 1.05, 1.5].forEach((theta) => {
+      const dir = new THREE.Vector3(-Math.sin(theta), 0.32, -Math.cos(theta)).normalize();
+      const origin = new THREE.Vector3(Math.sin(theta) * 1.95, 0.85, Math.cos(theta) * 1.95);
+      const arrow = new THREE.ArrowHelper(dir, origin, 0.95, 0x38bdf8, 0.24, 0.15);
+      waterArrowsGroup.add(arrow);
+    });
+
+    // Dissolved sugar particles inside the potato cavity
+    const cavitySugarParticles = [];
+    const cavSugarGeo = new THREE.SphereGeometry(0.065, 12, 12);
+    for (let i = 0; i < 16; i++) {
+      const csp = new THREE.Mesh(cavSugarGeo, sugarParticleMat);
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 0.48;
+      csp.position.set(Math.cos(a) * r, CAVITY_BOTTOM_Y + 0.28 + Math.random() * 0.45, Math.sin(a) * r);
+      csp.userData.base = csp.position.clone();
+      csp.userData.seed = Math.random() * 8;
+      tissueFlowGroup.add(csp);
+      cavitySugarParticles.push(csp);
+    }
+
+    // Vertical Measurement Line & Close-up Indicator (Step 10)
+    const measureIndicatorGroup = new THREE.Group();
+    measureIndicatorGroup.position.set(0, BOWL_INNER_FLOOR_Y, 0);
+    measureIndicatorGroup.visible = false;
+    scene.add(measureIndicatorGroup);
+
+    const measureLineMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const measureLineMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 8), measureLineMat);
+    measureLineMesh.position.set(0.32, INITIAL_LIQUID_Y, 0.32);
+    measureIndicatorGroup.add(measureLineMesh);
+
+    // D. Optional Home Activity: Raisin Osmosis (10 Dry Raisins in Water & Salt Water)
+    const raisinActivityGroup = new THREE.Group();
+    raisinActivityGroup.position.set(0, 0, 0);
+    raisinActivityGroup.visible = false;
+    scene.add(raisinActivityGroup);
+
+    const raisinGlassWater = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.95, 2.2, 32, 1, true), glassMat.clone());
+    raisinGlassWater.position.set(-1.7, 1.15, 0);
+    raisinActivityGroup.add(raisinGlassWater);
+    const raisinWaterFill = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 0.9, 1.45, 28), outerWaterMat.clone());
+    raisinWaterFill.position.set(-1.7, 0.78, 0);
+    raisinActivityGroup.add(raisinWaterFill);
+
+    const raisinGlassSalt = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.95, 2.2, 32, 1, true), glassMat.clone());
+    raisinGlassSalt.position.set(1.7, 1.15, 0);
+    raisinActivityGroup.add(raisinGlassSalt);
+    const raisinSaltFill = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.06, 0.9, 1.45, 28),
+      new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.12, transmission: 0.72, transparent: true, opacity: 0.65 })
+    );
+    raisinSaltFill.position.set(1.7, 0.78, 0);
+    raisinActivityGroup.add(raisinSaltFill);
+
+    const raisinMeshes = [];
+    const raisinGeo = new THREE.SphereGeometry(0.16, 14, 14);
+    const raisinMat = new THREE.MeshStandardMaterial({ color: 0x4a2511, roughness: 0.75 });
+    for (let i = 0; i < 10; i++) {
+      const rm = new THREE.Mesh(raisinGeo, raisinMat.clone());
+      const a = (i / 10) * Math.PI * 2;
+      const rad = i < 5 ? 0.32 : 0.56;
+      rm.userData.waterPos = new THREE.Vector3(-1.7 + Math.cos(a) * rad, 0.22 + (i % 2) * 0.08, Math.sin(a) * rad);
+      rm.userData.saltPos = new THREE.Vector3(1.7 + Math.cos(a) * rad, 0.22 + (i % 2) * 0.08, Math.sin(a) * rad);
+      rm.position.copy(rm.userData.waterPos);
+      rm.scale.set(0.85, 0.65, 1.1);
+      raisinActivityGroup.add(rm);
+      raisinMeshes.push(rm);
+    }
+
+    registerInteractive(
+      'raisins',
+      raisinActivityGroup,
+      { en: 'Raisins Osmosis (Home Activity)', kn: 'ಒಣದ್ರಾಕ್ಷಿ ಪರಾಸರಣ (ಮನೆ ಚಟುವಟಿಕೆ)' },
+      {
+        en: 'Optional home activity: 10 raisins swell in clean water overnight and shrink in concentrated salt water after 3 hours.',
+        kn: 'ಐಚ್ಛಿಕ ಮನೆ ಚಟುವಟಿಕೆ: 10 ಒಣದ್ರಾಕ್ಷಿಗಳು ಶುದ್ಧ ನೀರಿನಲ್ಲಿ ರಾತ್ರಿಯಿಡೀ ಉಬ್ಬುತ್ತವೆ ಮತ್ತು ಗಾಢ ಉಪ್ಪಿನ ನೀರಿನಲ್ಲಿ 3 ಗಂಟೆಗಳಲ್ಲಿ ಕುಗ್ಗುತ್ತವೆ.'
+      },
+      false
+    );
+
+    // =========================================================================
+    // 18. ORBITCONTROLS & CAMERA TRANSITION SYSTEM
+    // =========================================================================
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.minDistance = 2.8;
+    controls.maxDistance = 19;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minPolarAngle = 0.15;
+    controls.target.set(0, 1.4, 0);
+
+    const camAnim = {
+      active: false,
+      targetPos: new THREE.Vector3(0, 6.2, 10.2),
+      targetLook: new THREE.Vector3(0, 1.4, 0)
+    };
+
+    function moveCameraTo(pos, look) {
+      camAnim.targetPos.set(pos[0], pos[1], pos[2]);
+      camAnim.targetLook.set(look[0], look[1], look[2]);
+      camAnim.active = true;
+    }
+
+    // =========================================================================
+    // 23. LANGUAGE MANAGER (EN / KN / BOTH)
+    // =========================================================================
+    let currentLang = 'BOTH'; // 'EN' | 'KN' | 'BOTH'
+    let labelsEnabled = true;
+    let uiTextHidden = false;
+    let isMobileMode = window.innerWidth <= 768;
+    if (isMobileMode) document.body.classList.add('mobile-mode');
+
+    function t(en, kn) {
+      if (currentLang === 'EN') return en;
+      if (currentLang === 'KN') return kn;
+      return `${en}<div class="bilingual-sep kn-text">${kn}</div>`;
+    }
+
+    function tInline(en, kn) {
+      if (currentLang === 'EN') return en;
+      if (currentLang === 'KN') return kn;
+      return `${en} / ${kn}`;
+    }
+
+    // =========================================================================
+    // 19. TEACHING SEQUENCE DATA (BILINGUAL EN + KN)
+    // =========================================================================
+    const STEPS = [
+      {
+        id: 1,
+        badge: { en: 'STEP 1 • INTRODUCTION', kn: 'ಹಂತ 1 • ಪರಿಚಯ' },
+        title: { en: 'How Do Roots Absorb Water?', kn: 'ಬೇರುಗಳು ನೀರನ್ನು ಹೇಗೆ ಹೀರಿಕೊಳ್ಳುತ್ತವೆ?' },
+        body: {
+          en: `<p>Plants absorb water from the soil through their roots without any pump or motor!</p>
+               <p>Water enters root hair cells by <strong>Osmosis</strong>: the movement of water through a <strong>selectively permeable membrane</strong> from a region of higher water concentration to a region of lower water concentration.</p>`,
+          kn: `<p>ಯಾವುದೇ ಪಂಪ್ ಅಥವಾ ಮೋಟಾರ್ ಇಲ್ಲದಿದ್ದರೂ ಸಸ್ಯಗಳು ಮಣ್ಣಿನಿಂದ ಬೇರುಗಳ ಮೂಲಕ ನೀರನ್ನು ಹೀರಿಕೊಳ್ಳುತ್ತವೆ!</p>
+               <p><strong>ಪರಾಸರಣ (Osmosis)</strong> ಕ್ರಿಯೆಯಿಂದ ನೀರು ಬೇರಿನ ರೋಮ ಕೋಶಗಳಿಗೆ ಪ್ರವೇಶಿಸುತ್ತದೆ: ನೀರು ಯಾವಾಗಲೂ ಹೆಚ್ಚು ನೀರಿರುವ ಕಡೆಯಿಂದ ಕಡಿಮೆ ನೀರಿರುವ ಕಡೆಗೆ <strong>ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಯ</strong> ಮೂಲಕ ಚಲಿಸುತ್ತದೆ.</p>`
+        },
+        cam: { pos: [0.5, 3.6, 7.2], look: [0.2, 1.5, 0] }
+      },
+      {
+        id: 2,
+        badge: { en: 'STEP 2 • UNDERSTANDING OSMOSIS', kn: 'ಹಂತ 2 • ಪರಾಸರಣದ ಅರ್ಥ' },
+        title: { en: 'What Is Osmosis?', kn: 'ಪರಾಸರಣ ಎಂದರೇನು?' },
+        body: {
+          en: `<p>Look at the microscopic two-compartment model:</p>
+               <ul>
+                 <li><strong>Left:</strong> Higher water concentration (many blue water molecules).</li>
+                 <li><strong>Right:</strong> Concentrated sugar solution (orange sugar particles + lower water concentration).</li>
+               </ul>
+               <p>Blue water molecules cross the <strong>selectively permeable membrane</strong> from higher water concentration to lower water concentration.</p>`,
+          kn: `<p>ಸೂಕ್ಷ್ಮದರ್ಶಕೀಯ ಎರಡು ಭಾಗಗಳ ಮಾದರಿಯನ್ನು ಗಮನಿಸಿ:</p>
+               <ul>
+                 <li><strong>ಎಡಭಾಗ:</strong> ಹೆಚ್ಚು ನೀರಿನ ಸಾಂದ್ರತೆ (ಹೆಚ್ಚು ನೀಲಿ ನೀರಿನ ಕಣಗಳು).</li>
+                 <li><strong>ಬಲಭಾಗ:</strong> ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣ (ಕಿತ್ತಳೆ ಸಕ್ಕರೆ ಕಣಗಳು + ಕಡಿಮೆ ನೀರಿನ ಸಾಂದ್ರತೆ).</li>
+               </ul>
+               <p>ನೀಲಿ ನೀರಿನ ಕಣಗಳು <strong>ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಯ</strong> ಮೂಲಕ ಹೆಚ್ಚು ನೀರಿನ ಸಾಂದ್ರತೆಯಿಂದ ಕಡಿಮೆ ನೀರಿನ ಸಾಂದ್ರತೆಯ ಕಡೆಗೆ ಚಲಿಸುತ್ತವೆ.</p>`
+        },
+        cam: { pos: [0, 3.2, 7.8], look: [0, 1.4, 0] }
+      },
+      {
+        id: 3,
+        badge: { en: 'STEP 3 • MATERIALS REQUIRED', kn: 'ಹಂತ 3 • ಅಗತ್ಯವಿರುವ ವಸ್ತುಗಳು' },
+        title: { en: 'Materials Required for the Experiment', kn: 'ಪ್ರಯೋಗಕ್ಕೆ ಬೇಕಾಗುವ ಸಾಮಗ್ರಿಗಳು' },
+        body: {
+          en: `<p>Tap or drag any material on the table to inspect and activate it:</p>
+               <p>Potato, Sugar, Water, Transparent bowl, Spoon, Toothpick, Measuring ruler, Measuring tape, Pencil, Graph paper, Data sheet.</p>`,
+          kn: `<p>ಪರೀಕ್ಷಿಸಲು ಮತ್ತು ಸಕ್ರಿಯಗೊಳಿಸಲು ಮೇಜಿನ ಮೇಲಿರುವ ಯಾವುದೇ ವಸ್ತುವನ್ನು ಸ್ಪರ್ಶಿಸಿ ಅಥವಾ ಎಳೆಯಿರಿ:</p>
+               <p>ಆಲೂಗಡ್ಡೆ, ಸಕ್ಕರೆ, ನೀರು, ಪಾರದರ್ಶಕ ಬಟ್ಟಲು, ಚಮಚ, ಟೂತ್ಪಿಕ್, ಅಳತೆಪಟ್ಟಿ, ಅಳತೆ ಟೇಪ್, ಪೆನ್ಸಿಲ್, ಗ್ರಾಫ್ ಪೇಪರ್, ದತ್ತಾಂಶ ಕೋಷ್ಟಕ.</p>`
+        },
+        cam: { pos: [0, 7.4, 11.4], look: [0, 0.8, 0] }
+      },
+      {
+        id: 4,
+        badge: { en: 'STEP 4 • PREPARATION', kn: 'ಹಂತ 4 • ಆಲೂಗಡ್ಡೆ ತಯಾರಿಕೆ' },
+        title: { en: 'Preparing the Potato Osmometer', kn: 'ಆಲೂಗಡ್ಡೆ ಪರಾಸರಣ ಮಾಪಕವನ್ನು ತಯಾರಿಸುವುದು' },
+        body: {
+          en: `<ol>
+                 <li>Take a large potato and peel its outer skin.</li>
+                 <li>Cut the bottom flat so it stands upright.</li>
+                 <li>Carefully carve a bowl-like cavity at the top using a spoon.</li>
+                 <li>Keep the bottom of the cavity thick and intact (do not pierce through).</li>
+               </ol>`,
+          kn: `<ol>
+                 <li>ಒಂದು ದೊಡ್ಡ ಆಲೂಗಡ್ಡೆಯ ಸಿಪ್ಪೆಯನ್ನು ತೆಗೆಯಿರಿ.</li>
+                 <li>ಅದು ಬಟ್ಟಲಿನಲ್ಲಿ ನೇರವಾಗಿ ನಿಲ್ಲುವಂತೆ ತಳಭಾಗವನ್ನು ಸಮತಟ್ಟಾಗಿ ಕತ್ತರಿಸಿ.</li>
+                 <li>ಮೇಲ್ಭಾಗದಿಂದ ಚಮಚದಿಂದ ಕೊರೆದು ಒಂದು ಸಣ್ಣ ಗುಳಿ (ಬಟ್ಟಲಿನಂತೆ) ಮಾಡಿ.</li>
+                 <li>ತಳಭಾಗ ತೂತಾಗದಂತೆ ದಪ್ಪವಾಗಿ ಮತ್ತು ಭದ್ರವಾಗಿರುವಂತೆ ಎಚ್ಚರವಹಿಸಿ.</li>
+               </ol>`
+        },
+        cam: { pos: [2.4, 3.8, 3.8], look: [0, 1.8, 0] }
+      },
+      {
+        id: 5,
+        badge: { en: 'STEP 5 • SUGAR SOLUTION', kn: 'ಹಂತ 5 • ಸಕ್ಕರೆ ದ್ರಾವಣ ತಯಾರಿಕೆ' },
+        title: { en: 'Preparing Concentrated Sugar Solution', kn: 'ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣವನ್ನು ತಯಾರಿಸುವುದು' },
+        body: {
+          en: `<ol>
+                 <li>Add <strong>2 tablespoons of water</strong> to the beaker.</li>
+                 <li>Add <strong>3 tablespoons of sugar</strong> and stir well with a spoon until completely dissolved.</li>
+                 <li>Pour this concentrated sugar solution into approximately half of the potato cavity.</li>
+               </ol>`,
+          kn: `<ol>
+                 <li>ಬೀಕರ್‌ನಲ್ಲಿ <strong>2 ಚಮಚ ನೀರನ್ನು</strong> ತೆಗೆದುಕೊಳ್ಳಿ.</li>
+                 <li><strong>3 ಚಮಚ ಸಕ್ಕರೆಯನ್ನು</strong> ಸೇರಿಸಿ, ಸಕ್ಕರೆ ಸಂಪೂರ್ಣವಾಗಿ ಕರಗುವವರೆಗೆ ಚಮಚದಿಂದ ಚೆನ್ನಾಗಿ ಕಲಕಿ.</li>
+                 <li>ಈ ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣವನ್ನು ಆಲೂಗಡ್ಡೆಯ ಗುಳಿಯ ಅರ್ಧದಷ್ಟು ತುಂಬಿರಿ.</li>
+               </ol>`
+        },
+        cam: { pos: [-1.4, 4.3, 5.2], look: [-0.8, 1.4, 0.4] }
+      },
+      {
+        id: 6,
+        badge: { en: 'STEP 6 • INITIAL MARKER', kn: 'ಹಂತ 6 • ಆರಂಭಿಕ ಗುರುತು' },
+        title: { en: 'Marking the Initial Liquid Level', kn: 'ಆರಂಭಿಕ ದ್ರಾವಣದ ಮಟ್ಟವನ್ನು ಗುರುತಿಸುವುದು' },
+        body: {
+          en: `<p>Insert a small toothpick through the inner wall so its tip aligns precisely with the initial sugar solution surface.</p>
+               <p><strong>Initial Level – 0 mm</strong>. This marker stays fixed throughout the experiment.</p>`,
+          kn: `<p>ಆಲೂಗಡ್ಡೆಯ ಗುಳಿಯ ಒಳಗೋಡೆಗೆ ಒಂದು ಟೂತ್ಪಿಕ್/ಗುಂಡು ಸೂಜಿಯನ್ನು ಚುಚ್ಚಿ, ಅದರ ತುದಿಯು ದ್ರಾವಣದ ಮೇಲ್ಮಟ್ಟಕ್ಕೆ ಸರಿಯಾಗಿ ಇರುವಂತೆ ಗುರುತು ಮಾಡಿ.</p>
+               <p><strong>ಆರಂಭಿಕ ಮಟ್ಟ – 0 ಮಿ.ಮೀ.</strong>. ಈ ಗುರುತು ಪ್ರಯೋಗದುದ್ದಕ್ಕೂ ಸ್ಥಿರವಾಗಿರುತ್ತದೆ.</p>`
+        },
+        cam: { pos: [2.6, 3.2, 2.7], look: [0.3, 1.6, 0] }
+      },
+      {
+        id: 7,
+        badge: { en: 'STEP 7 • APPARATUS SETUP', kn: 'ಹಂತ 7 • ಬಟ್ಟಲಿನಲ್ಲಿ ಇಡುವುದು' },
+        title: { en: 'Placing the Potato in the Water Bowl', kn: 'ಆಲೂಗಡ್ಡೆಯನ್ನು ನೀರಿನ ಬಟ್ಟಲಿನಲ್ಲಿ ಇಡುವುದು' },
+        body: {
+          en: `<p>Add clean water to the transparent bowl so its level stays strictly <strong>below the sugar solution level</strong> inside the cavity.</p>
+               <p>Place the potato upright. Ensure outside water never enters the cavity directly.</p>`,
+          kn: `<p>ಪಾರದರ್ಶಕ ಬಟ್ಟಲಿನಲ್ಲಿ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಮಟ್ಟಕ್ಕಿಂತ ಕೆಳಗಿರುವಂತೆ ಶುದ್ಧ ನೀರನ್ನು ಹಾಕಿ, ಆಲೂಗಡ್ಡೆಯನ್ನು ನೇರವಾಗಿ ಇರಿಸಿ.</p>
+               <p>ಹೊರಗಿನ ನೀರು ಆಲೂಗಡ್ಡೆಯ ಗುಳಿಯ ಒಳಗೆ ನೇರವಾಗಿ ಸೇರದಂತೆ ಎಚ್ಚರವಹಿಸಿ.</p>`
+        },
+        cam: { pos: [3.6, 4.0, 5.4], look: [0, 1.5, 0] }
+      },
+      {
+        id: 8,
+        badge: { en: 'STEP 8 • CUTAWAY & CELLS', kn: 'ಹಂತ 8 • ಅಂಗಾಂಶ ಕೋಶಗಳ ಪರಾಸರಣ' },
+        title: { en: 'How Does Water Enter the Potato?', kn: 'ನೀರು ಆಲೂಗಡ್ಡೆಯ ಒಳಗೆ ಹೇಗೆ ಪ್ರವೇಶಿಸುತ್ತದೆ?' },
+        body: {
+          en: `<p>Cutaway view: Outside water has a <strong>higher water concentration</strong> than the concentrated sugar solution inside.</p>
+               <p>Water does <em>not</em> pass through an empty hole; it moves cell-by-cell through the living potato tissue and its <strong>selectively permeable cell membranes</strong> into the cavity.</p>`,
+          kn: `<p>ಅಡ್ಡಕೊಯ್ತ ನೋಟ: ಹೊರಗಿನ ನೀರಿನಲ್ಲಿ ಒಳಗಿನ ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣಕ್ಕಿಂತ <strong>ಹೆಚ್ಚು ನೀರಿನ ಸಾಂದ್ರತೆ</strong> ಇರುತ್ತದೆ.</p>
+               <p>ನೀರು ಖಾಲಿ ರಂಧ್ರದ ಮೂಲಕ ಹರಿಯುವುದಿಲ್ಲ; ಬದಲಿಗೆ ಜೀವಂತ ಆಲೂಗಡ್ಡೆ ಅಂಗಾಂಶದ ಕೋಶಗಳು ಮತ್ತು ಅವುಗಳ <strong>ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಗಳ</strong> ಮೂಲಕ ಗುಳಿಯ ಒಳಗೆ ಚಲಿಸುತ್ತದೆ.</p>`
+        },
+        cam: { pos: [2.8, 3.0, 3.8], look: [0.4, 1.5, 0.2] }
+      },
+      {
+        id: 9,
+        badge: { en: 'STEP 9 • 3-HOUR OBSERVATION', kn: 'ಹಂತ 9 • 3 ಗಂಟೆಗಳ ವೀಕ್ಷಣೆ' },
+        title: { en: 'Observe the Change in Liquid Level', kn: 'ದ್ರಾವಣದ ಮಟ್ಟದಲ್ಲಾಗುವ ಬದಲಾವಣೆಯನ್ನು ಗಮನಿಸುವುದು' },
+        body: {
+          en: `<p>Click <strong>START 3-HOUR OBSERVATION</strong> to run the accelerated time-lapse. Watch the sugar solution rise smoothly above the fixed toothpick marker while you record your own observations in the table.</p>`,
+          kn: `<p>ವೇಗವರ್ಧಿತ ಸಮಯ-ಚಲನೆಯನ್ನು ನೋಡಲು <strong>3 ಗಂಟೆಗಳ ವೀಕ್ಷಣೆಯನ್ನು ಪ್ರಾರಂಭಿಸಿ</strong> ಒತ್ತಿರಿ. ಸ್ಥಿರ ಟೂತ್ಪಿಕ್ ಗುರುತಿಗಿಂತ ದ್ರಾವಣದ ಮಟ್ಟ ಮೇಲಕ್ಕೆ ಏರುವುದನ್ನು ಗಮನಿಸಿ ಮತ್ತು ನಿಮ್ಮ ವೀಕ್ಷಣೆಗಳನ್ನು ಕೋಷ್ಟಕದಲ್ಲಿ ದಾಖಲಿಸಿ.</p>`
+        },
+        cam: { pos: [2.6, 3.3, 4.1], look: [0.2, 1.75, 0] }
+      },
+      {
+        id: 10,
+        badge: { en: 'STEP 10 • MEASUREMENT', kn: 'ಹಂತ 10 • ಅಳತೆ ಮಾಡುವುದು' },
+        title: { en: 'Measuring the Change in Liquid Level', kn: 'ದ್ರಾವಣದ ಮಟ್ಟದ ಏರಿಕೆಯನ್ನು ಅಳೆಯುವುದು' },
+        body: {
+          en: `<p>Use the measuring ruler (mm) to measure the vertical distance from the fixed toothpick marker (0 mm) up to the raised sugar solution meniscus. Edit the Data Table to plot your measurements on the graph.</p>`,
+          kn: `<p>ಸ್ಥಿರ ಟೂತ್ಪಿಕ್ ಗುರುತಿನಿಂದ (0 ಮಿ.ಮೀ.) ಮೇಲಕ್ಕೆ ಏರಿದ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಮಟ್ಟದವರೆಗೆ ಇರುವ ಎತ್ತರವನ್ನು ಅಳತೆಪಟ್ಟಿಯಿಂದ ಮಿಲಿಮೀಟರ್ (mm) ನಲ್ಲಿ ಅಳೆಯಿರಿ. ಗ್ರಾಫ್ ನವೀಕರಿಸಲು ದತ್ತಾಂಶ ಕೋಷ್ಟಕದಲ್ಲಿ ನಮೂದಿಸಿ.</p>`
+        },
+        cam: { pos: [2.1, 2.75, 3.1], look: [0.3, 1.8, 0.1] }
+      },
+      {
+        id: 11,
+        badge: { en: 'STEP 11 • BOILED POTATO', kn: 'ಹಂತ 11 • ಬೇಯಿಸಿದ ಆಲೂಗಡ್ಡೆ ಹೋಲಿಕೆ' },
+        title: { en: 'What Happens If We Use a Boiled Potato?', kn: 'ಬೇಯಿಸಿದ ಆಲೂಗಡ್ಡೆಯನ್ನು ಬಳಸಿದರೆ ಏನಾಗುತ್ತದೆ?' },
+        body: {
+          en: `<p><strong>Fresh Potato:</strong> Living tissue with intact selectively permeable cell membranes shows normal osmosis.</p>
+               <p><strong>Boiled Potato:</strong> Boiling damages the living cell structures and membranes. Therefore, the expected rise in sugar solution level is greatly reduced or disrupted.</p>`,
+          kn: `<p><strong>ಹಸಿ ಆಲೂಗಡ್ಡೆ:</strong> ಜೀವಂತ ಕೋಶಗಳು ಮತ್ತು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಗಳು ಭದ್ರವಾಗಿರುವುದರಿಂದ ಸಾಮಾನ್ಯ ಪರಾಸರಣ ನಡೆಯುತ್ತದೆ.</p>
+               <p><strong>ಬೇಯಿಸಿದ ಆಲೂಗಡ್ಡೆ:</strong> ಕುದಿಸುವುದರಿಂದ ಜೀವಂತ ಕೋಶ ರಚನೆ ಮತ್ತು ಪೊರೆಗಳು ಹಾನಿಗೊಳಗಾಗುತ್ತವೆ. ಆದ್ದರಿಂದ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಏರಿಕೆ ಬಹಳ ಕಡಿಮೆಯಾಗುತ್ತದೆ ಅಥವಾ ನಡೆಯುವುದಿಲ್ಲ.</p>`
+        },
+        cam: { pos: [-2.1, 4.4, 6.2], look: [-2.1, 1.4, -1.7] }
+      },
+      {
+        id: 12,
+        badge: { en: 'STEP 12 • CONCLUSION', kn: 'ಹಂತ 12 • ಅಂತಿಮ ಫಲಿತಾಂಶ' },
+        title: { en: 'Final Result & Scientific Explanation', kn: 'ಅಂತಿಮ ಫಲಿತಾಂಶ ಮತ್ತು ವೈಜ್ಞಾನಿಕ ವಿವರಣೆ' },
+        body: {
+          en: `<p>Water moves from the bowl into the potato tissue and towards the concentrated sugar solution through osmosis. As water enters the cavity, the level of the sugar solution rises above the initial marker.</p>
+               <p>This experiment models how water can enter plant root cells from the soil through osmosis.</p>`,
+          kn: `<p>ಪರಾಸರಣ ಕ್ರಿಯೆಯಿಂದ ಬಟ್ಟಲಿನಲ್ಲಿರುವ ನೀರು ಆಲೂಗಡ್ಡೆಯ ಅಂಗಾಂಶಗಳ ಮೂಲಕ ಒಳಗಿನ ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಕಡೆಗೆ ಚಲಿಸುತ್ತದೆ. ನೀರು ಒಳಗೆ ಪ್ರವೇಶಿಸಿದಂತೆ ಆಲೂಗಡ್ಡೆಯ ಗುಳಿಯಲ್ಲಿರುವ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಮಟ್ಟವು ಆರಂಭಿಕ ಗುರುತಿಗಿಂತ ಮೇಲಕ್ಕೆ ಏರುತ್ತದೆ.</p>
+               <p>ಈ ಪ್ರಯೋಗವು ಸಸ್ಯದ ಬೇರುಗಳ ಕೋಶಗಳು ಮಣ್ಣಿನಿಂದ ನೀರನ್ನು ಹೀರಿಕೊಳ್ಳುವ ವಿಧಾನವನ್ನು ಮಾದರಿಯ ಮೂಲಕ ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.</p>`
+        },
+        cam: { pos: [3.2, 3.8, 5.2], look: [0, 1.65, 0] }
+      },
+      {
+        id: 13,
+        badge: { en: 'STEP 13 • INTERACTIVE QUIZ', kn: 'ಹಂತ 13 • ಪ್ರಶ್ನೋತ್ತರ' },
+        title: { en: 'Check Your Understanding', kn: 'ನಿಮ್ಮ ತಿಳಿವಳಿಕೆಯನ್ನು ಪರೀಕ್ಷಿಸಿ' },
+        body: {
+          en: `<p>Answer all 5 questions based on your potato osmometer experiment!</p>`,
+          kn: `<p>ಆಲೂಗಡ್ಡೆ ಪರಾಸರಣ ಪ್ರಯೋಗದ ಆಧಾರದ ಮೇಲೆ 5 ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ!</p>`
+        },
+        cam: { pos: [4.2, 5.0, 6.8], look: [0, 1.4, 0] }
+      },
+      {
+        id: 14,
+        badge: { en: 'OPTIONAL HOME ACTIVITY', kn: 'ಐಚ್ಛಿಕ ಮನೆ ಚಟುವಟಿಕೆ' },
+        title: { en: 'Observe Osmosis Using Raisins', kn: 'ಒಣದ್ರಾಕ್ಷಿಯ ಮೂಲಕ ಪರಾಸರಣವನ್ನು ಗಮನಿಸಿ' },
+        body: {
+          en: `<p><em>Separate Optional Home Activity:</em></p>
+               <ol>
+                 <li>Soak 10 dry raisins in clean water overnight → raisins swell as water enters by osmosis.</li>
+                 <li>Transfer the swollen raisins into concentrated salt water for 3 hours → raisins shrink as water moves out!</li>
+               </ol>`,
+          kn: `<p><em>ಪ್ರತ್ಯೇಕ ಐಚ್ಛಿಕ ಮನೆ ಚಟುವಟಿಕೆ:</em></p>
+               <ol>
+                 <li>10 ಒಣ ದ್ರಾಕ್ಷಿಗಳನ್ನು ಶುದ್ಧ ನೀರಿನಲ್ಲಿ ರಾತ್ರಿಯಿಡೀ ನೆನೆಸಿ → ಪರಾಸರಣದಿಂದ ನೀರು ಒಳಗೆ ಹೋಗಿ ದ್ರಾಕ್ಷಿ ಉಬ್ಬುತ್ತವೆ.</li>
+                 <li>ನಂತರ ಆ ಉಬ್ಬಿದ ದ್ರಾಕ್ಷಿಗಳನ್ನು ಗಾಢ ಉಪ್ಪಿನ ನೀರಿನಲ್ಲಿ 3 ಗಂಟೆ ಇಡಿ → ನೀರು ಹೊರಗೆ ಬಂದು ದ್ರಾಕ್ಷಿ ಕುಗ್ಗುತ್ತವೆ!</li>
+               </ol>`
+        },
+        cam: { pos: [0, 3.4, 6.0], look: [0, 1.0, 0] }
+      }
+    ];
+
+    // =========================================================================
+    // 25. MEASUREMENT TABLE & 26. GRAPH GENERATION
+    // =========================================================================
+    const obsRows = [
+      { id: '0h', timeEn: '0 hours', timeKn: '0 ಗಂಟೆ (ಆರಂಭ)', valMm: 0, locked: true, outerEn: 'Initial level', outerKn: 'ಆರಂಭಿಕ ಮಟ್ಟ' },
+      { id: '1h', timeEn: 'After 1 hour', timeKn: '1 ಗಂಟೆಯ ನಂತರ', valMm: '', locked: false, outerEn: '', outerKn: '' },
+      { id: '2h', timeEn: 'After 2 hours', timeKn: '2 ಗಂಟೆಯ ನಂತರ', valMm: '', locked: false, outerEn: '', outerKn: '' },
+      { id: '3h', timeEn: 'After 3 hours', timeKn: '3 ಗಂಟೆಯ ನಂತರ', valMm: '', locked: false, outerEn: '', outerKn: '' }
+    ];
+
+    let simElapsedHours = 0; // 0 to 3.0 simulated hours
+    let simRunning = false;
+    let simFinished = false;
+
+    function getIllustrativeRiseMm(hours) {
+      // Smooth curved osmotic saturation rise up to illustrative +18 mm at 3 hours
+      return Number((18 * (1 - Math.exp(-0.85 * hours)) / (1 - Math.exp(-2.55))).toFixed(1));
+    }
+
+    function renderDataTable() {
+      const thSno = document.getElementById('th-sno');
+      const thTime = document.getElementById('th-time');
+      const thSugar = document.getElementById('th-sugar');
+      const thWater = document.getElementById('th-water');
+      const panelTitle = document.getElementById('data-panel-title');
+
+      panelTitle.innerHTML = tInline('Observation Table & Rise Graph (mm)', 'ಫಲಿತಾಂಶ ಕೋಷ್ಟಕ ಮತ್ತು ಗ್ರಾಫ್ (ಮಿ.ಮೀ.)');
+      thSno.textContent = tInline('Sl. No.', 'ಕ್ರ.ಸಂ.');
+      thTime.textContent = tInline('Time', 'ಸಮಯ');
+      thSugar.textContent = tInline('Sugar Solution Level (vs marker)', 'ಸಕ್ಕರೆ ದ್ರಾವಣದ ಮಟ್ಟ (ಸೂಜಿಗೆ ಹೋಲಿಸಿದರೆ)');
+      thWater.textContent = tInline('Outside Water Level', 'ಬಟ್ಟಲಿನ ಹೊರಗಿನ ನೀರಿನ ಮಟ್ಟ');
+
+      const tbody = document.getElementById('obs-tbody');
+      tbody.innerHTML = '';
+
+      obsRows.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        const tdNo = document.createElement('td');
+        tdNo.textContent = String(idx + 1);
+
+        const tdTime = document.createElement('td');
+        tdTime.textContent = tInline(row.timeEn, row.timeKn);
+
+        const tdSugar = document.createElement('td');
+        if (row.locked) {
+          tdSugar.textContent = tInline('Initial level – 0 mm', 'ಗುಂಡು ಸೂಜಿಯ ಮಟ್ಟ – 0 ಮಿ.ಮೀ.');
+        } else {
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.step = '0.5';
+          inp.min = '-20';
+          inp.max = '40';
+          inp.className = 'obs-input';
+          inp.placeholder = 'mm';
+          inp.value = row.valMm;
+          inp.addEventListener('input', (e) => {
+            row.valMm = e.target.value;
+            const parsed = parseFloat(row.valMm);
+            diffSpan.textContent = !isNaN(parsed) ? `(+${(parsed - 0).toFixed(1)} mm)` : '';
+            renderGraph();
+            if (!isNaN(parsed) && currentStepIndex === 9) {
+              // Reflect student-entered height visually on measurement indicator
+              const visualY = INITIAL_LIQUID_Y + THREE.MathUtils.clamp(parsed, 0, 28) * 0.032;
+              setSugarSolutionHeight(visualY);
+              updateMeasureIndicator(visualY);
+            }
+          });
+
+          const diffSpan = document.createElement('span');
+          diffSpan.className = 'diff-badge';
+          const parsed = parseFloat(row.valMm);
+          if (!isNaN(parsed)) diffSpan.textContent = `(${parsed >= 0 ? '+' : ''}${parsed.toFixed(1)} mm)`;
+
+          tdSugar.appendChild(inp);
+          tdSugar.appendChild(diffSpan);
+        }
+
+        const tdWater = document.createElement('td');
+        if (row.locked) {
+          tdWater.textContent = tInline(row.outerEn, row.outerKn);
+        } else {
+          const txtInp = document.createElement('input');
+          txtInp.type = 'text';
+          txtInp.className = 'obs-text-input';
+          txtInp.placeholder = tInline('Record observation', 'ವೀಕ್ಷಣೆ ಬರೆಯಿರಿ');
+          txtInp.value = row.outerEn;
+          txtInp.addEventListener('input', (e) => {
+            row.outerEn = e.target.value;
+          });
+          tdWater.appendChild(txtInp);
+        }
+
+        tr.append(tdNo, tdTime, tdSugar, tdWater);
+        tbody.appendChild(tr);
+      });
+
+      renderGraph();
+    }
+
+    function renderGraph() {
+      const svg = document.getElementById('osmosis-graph');
+      const W = 380;
+      const H = 155;
+      const padL = 42;
+      const padR = 16;
+      const padT = 16;
+      const padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxMm = 25;
+
+      const xAt = (h) => padL + (h / 3) * plotW;
+      const yAt = (mm) => padT + plotH - (THREE.MathUtils.clamp(mm, 0, maxMm) / maxMm) * plotH;
+
+      let out = '';
+      // Grid lines
+      for (let m = 0; m <= 25; m += 5) {
+        const y = yAt(m);
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>`;
+        out += `<text x="${padL - 6}" y="${y + 3}" fill="#94a3b8" font-size="9" text-anchor="end">${m}</text>`;
+      }
+      for (let h = 0; h <= 3; h++) {
+        const x = xAt(h);
+        out += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>`;
+        out += `<text x="${x}" y="${H - 10}" fill="#cbd5e1" font-size="10" text-anchor="middle">${tInline(`${h}h`, `${h}ಗಂ`)}</text>`;
+      }
+
+      // Axes
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.5"/>`;
+      out += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.5"/>`;
+      out += `<text x="12" y="${padT + plotH / 2}" fill="#7dd3fc" font-size="9" transform="rotate(-90 12 ${padT + plotH / 2})" text-anchor="middle">${tInline('mm', 'ಮಿ.ಮೀ.')}</text>`;
+
+      // Illustrative simulated curve (dashed cyan)
+      let demoPath = '';
+      const steps = 18;
+      const maxH = Math.max(0.01, simElapsedHours);
+      for (let i = 0; i <= steps; i++) {
+        const h = (i / steps) * maxH;
+        const mm = getIllustrativeRiseMm(h);
+        demoPath += `${i === 0 ? 'M' : 'L'}${xAt(h).toFixed(1)},${yAt(mm).toFixed(1)} `;
+      }
+      if (simElapsedHours > 0.02) {
+        out += `<path d="${demoPath}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>`;
+      }
+
+      // Student entered points (solid emerald line)
+      const pts = [];
+      obsRows.forEach((r, idx) => {
+        const v = r.locked ? 0 : parseFloat(r.valMm);
+        if (!isNaN(v)) pts.push({ h: idx, mm: v });
+      });
+      if (pts.length > 1) {
+        const stuPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(p.h).toFixed(1)},${yAt(p.mm).toFixed(1)}`).join(' ');
+        out += `<path d="${stuPath}" fill="none" stroke="#22c55e" stroke-width="2.5"/>`;
+      }
+      pts.forEach((p) => {
+        out += `<circle cx="${xAt(p.h).toFixed(1)}" cy="${yAt(p.mm).toFixed(1)}" r="4" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/>`;
+      });
+
+      const legendDemo = tInline('Demo curve', 'ಪ್ರಾತ್ಯಕ್ಷಿಕೆ ರೇಖೆ');
+      const legendYou = tInline('Your data', 'ನಿಮ್ಮ ದತ್ತಾಂಶ');
+      out += `<text x="${W - padR}" y="11" fill="#38bdf8" font-size="8.5" text-anchor="end">--- ${legendDemo}   ● ${legendYou}</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    // =========================================================================
+    // 28. QUIZ MANAGER (5 PDF-BASED BILINGUAL QUESTIONS)
+    // =========================================================================
+    const QUIZ_DATA = [
+      {
+        q: {
+          en: '1. Why does the sugar solution level inside the potato cavity rise?',
+          kn: '1. ಆಲೂಗಡ್ಡೆಯ ಗುಳಿಯ ಒಳಗಿರುವ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಮಟ್ಟ ಮೇಲಕ್ಕೆ ಏರಲು ಕಾರಣವೇನು?'
+        },
+        options: [
+          {
+            en: 'Water moves from the bowl into the concentrated sugar solution inside the cavity by osmosis.',
+            kn: 'ಪರಾಸರಣ ಕ್ರಿಯೆಯಿಂದ ಬಟ್ಟಲಿನ ನೀರು ಗುಳಿಯೊಳಗಿನ ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣದ ಕಡೆಗೆ ಚಲಿಸುವುದರಿಂದ.'
+          },
+          {
+            en: 'Sugar molecules evaporate and push the liquid upward.',
+            kn: 'ಸಕ್ಕರೆ ಕಣಗಳು ಆವಿಯಾಗಿ ದ್ರಾವಣವನ್ನು ಮೇಲಕ್ಕೆ ತಳ್ಳುವುದರಿಂದ.'
+          },
+          {
+            en: 'Outside water pours directly over the top rim of the potato.',
+            kn: 'ಹೊರಗಿನ ನೀರು ಆಲೂಗಡ್ಡೆಯ ಮೇಲ್ಭಾಗದಿಂದ ನೇರವಾಗಿ ಒಳಗೆ ಸುರಿಯುವುದರಿಂದ.'
+          },
+          {
+            en: 'The potato swells upward and pushes the toothpick down.',
+            kn: 'ಆಲೂಗಡ್ಡೆ ಮೇಲಕ್ಕೆ ಉಬ್ಬಿ ಟೂತ್ಪಿಕ್ ಅನ್ನು ಕೆಳಕ್ಕೆ ತಳ್ಳುವುದರಿಂದ.'
+          }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Correct! Water enters from the outer bowl (higher water concentration) through the living potato cells into the sugar solution (lower water concentration).',
+          kn: 'ಸರಿ! ಹೊರಗಿನ ಬಟ್ಟಲಿನ ನೀರು (ಹೆಚ್ಚು ನೀರಿನ ಸಾಂದ್ರತೆ) ಜೀವಂತ ಆಲೂಗಡ್ಡೆ ಕೋಶಗಳ ಮೂಲಕ ಒಳಗಿನ ಸಕ್ಕರೆ ದ್ರಾವಣದ (ಕಡಿಮೆ ನೀರಿನ ಸಾಂದ್ರತೆ) ಕಡೆಗೆ ಪ್ರವೇಶಿಸುತ್ತದೆ.'
+        }
+      },
+      {
+        q: {
+          en: '2. Which process causes water to move from the bowl into the potato?',
+          kn: '2. ಬಟ್ಟಲಿನಿಂದ ನೀರು ಆಲೂಗಡ್ಡೆಯೊಳಗೆ ಚಲಿಸಲು ಕಾರಣವಾಗುವ ಪ್ರಕ್ರಿಯೆ ಯಾವುದು?'
+        },
+        options: [
+          { en: 'Evaporation', kn: 'ಬಾಷ್ಪೀಕರಣ' },
+          { en: 'Osmosis', kn: 'ಪರಾಸರಣ (Osmosis)' },
+          { en: 'Condensation', kn: 'ಸಾಂದ್ರೀಕರಣ' },
+          { en: 'Photosynthesis', kn: 'ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ' }
+        ],
+        correct: 1,
+        explain: {
+          en: 'Osmosis is the movement of water across a selectively permeable membrane from higher to lower water concentration.',
+          kn: 'ಪರಾಸರಣ ಎಂದರೆ ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಯ ಮೂಲಕ ನೀರು ಹೆಚ್ಚು ಸಾಂದ್ರತೆಯಿಂದ ಕಡಿಮೆ ನೀರಿನ ಸಾಂದ್ರತೆಯ ಕಡೆಗೆ ಚಲಿಸುವ ಪ್ರಕ್ರಿಯೆ.'
+        }
+      },
+      {
+        q: {
+          en: '3. What would happen if pure water were placed inside the potato cavity and concentrated sugar solution outside?',
+          kn: '3. ಆಲೂಗಡ್ಡೆಯ ಒಳಗೆ ಶುದ್ಧ ನೀರನ್ನು ಮತ್ತು ಹೊರಗಿನ ಬಟ್ಟಲಿನಲ್ಲಿ ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣವನ್ನು ಇಟ್ಟರೆ ಏನಾಗುತ್ತದೆ?'
+        },
+        options: [
+          {
+            en: 'Water would move out of the cavity into the outer bowl, so the level inside the cavity would fall.',
+            kn: 'ಗುಳಿಯ ಒಳಗಿನ ನೀರು ಹೊರಗಿನ ಬಟ್ಟಲಿಗೆ ಚಲಿಸಿ, ಒಳಗಿನ ನೀರಿನ ಮಟ್ಟ ಕೆಳಕ್ಕೆ ಇಳಿಯುತ್ತದೆ.'
+          },
+          {
+            en: 'The liquid level inside the cavity would rise even higher.',
+            kn: 'ಗುಳಿಯ ಒಳಗಿನ ದ್ರಾವಣದ ಮಟ್ಟ ಇನ್ನಷ್ಟು ಮೇಲಕ್ಕೆ ಏರುತ್ತದೆ.'
+          },
+          {
+            en: 'Sugar crystals would move into the potato skin and turn it sweet.',
+            kn: 'ಸಕ್ಕರೆ ಹರಳುಗಳು ಆಲೂಗಡ್ಡೆ ಸಿಪ್ಪೆಯೊಳಗೆ ಹೋಗುತ್ತವೆ.'
+          },
+          {
+            en: 'Nothing can ever cross potato cells in reverse.',
+            kn: 'ವಿರುದ್ಧ ದಿಕ್ಕಿನಲ್ಲಿ ಯಾವುದೂ ಚಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+          }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Water always moves from higher water concentration (pure water inside) toward lower water concentration (concentrated sugar solution outside), so the inner level drops.',
+          kn: 'ನೀರು ಯಾವಾಗಲೂ ಹೆಚ್ಚು ನೀರಿರುವ ಕಡೆಯಿಂದ (ಒಳಗಿನ ಶುದ್ಧ ನೀರು) ಕಡಿಮೆ ನೀರಿರುವ ಕಡೆಗೆ (ಹೊರಗಿನ ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣ) ಚಲಿಸುವುದರಿಂದ ಒಳಗಿನ ಮಟ್ಟ ಕಡಿಮೆಯಾಗುತ್ತದೆ.'
+        }
+      },
+      {
+        q: {
+          en: '4. Would the same experiment work with a boiled potato? Why?',
+          kn: '4. ಬೇಯಿಸಿದ ಆಲೂಗಡ್ಡೆಯನ್ನು ಬಳಸಿ ಇದೇ ಪ್ರಯೋಗ ಮಾಡಿದರೆ ನೀರು ಮೇಲಕ್ಕೆ ಏರುತ್ತದೆಯೇ? ಏಕೆ?'
+        },
+        options: [
+          {
+            en: 'Yes, boiling makes osmosis twice as fast.',
+            kn: 'ಹೌದು, ಕುದಿಸುವುದರಿಂದ ಪರಾಸರಣ ವೇಗ ದ್ವಿಗುಣಗೊಳ್ಳುತ್ತದೆ.'
+          },
+          {
+            en: 'No, normal osmosis is greatly reduced or disrupted because boiling damages living cell membranes.',
+            kn: 'ಇಲ್ಲ, ಕುದಿಸುವುದರಿಂದ ಜೀವಂತ ಕೋಶಗಳು ಮತ್ತು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಗಳು ಹಾನಿಗೊಳಗಾಗುವುದರಿಂದ ಸಾಮಾನ್ಯ ಪರಾಸರಣ ನಡೆಯುವುದಿಲ್ಲ.'
+          },
+          {
+            en: 'Yes, because starch turns into water.',
+            kn: 'ಹೌದು, ಏಕೆಂದರೆ ಪಿಷ್ಟವು ನೀರಾಗಿ ಬದಲಾಗುತ್ತದೆ.'
+          },
+          {
+            en: 'Only if salt is added instead of sugar.',
+            kn: 'ಸಕ್ಕರೆಯ ಬದಲು ಉಪ್ಪನ್ನು ಬಳಸಿದರೆ ಮಾತ್ರ ನಡೆಯುತ್ತದೆ.'
+          }
+        ],
+        correct: 1,
+        explain: {
+          en: 'Boiling kills living potato cells and damages their selectively permeable membranes, preventing normal osmotic rise.',
+          kn: 'ಬೇಯಿಸುವುದರಿಂದ ಆಲೂಗಡ್ಡೆಯ ಜೀವಂತ ಕೋಶಗಳು ನಾಶವಾಗಿ ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಗಳು ಹಾನಿಗೊಳಗಾಗುತ್ತವೆ; ಆದ್ದರಿಂದ ಸಾಮಾನ್ಯ ಏರಿಕೆ ಕಾಣುವುದಿಲ್ಲ.'
+        }
+      },
+      {
+        q: {
+          en: '5. How is this experiment related to water absorption by plant roots?',
+          kn: '5. ಸಸ್ಯದ ಬೇರುಗಳು ಮಣ್ಣಿನಿಂದ ನೀರನ್ನು ಹೀರಿಕೊಳ್ಳುವ ಕ್ರಿಯೆಗೆ ಈ ಪ್ರಯೋಗ ಹೇಗೆ ಸಂಬಂಧಿಸಿದೆ?'
+        },
+        options: [
+          {
+            en: 'Just like the bowl water enters the potato cavity, soil water enters root hair cells by osmosis.',
+            kn: 'ಬಟ್ಟಲಿನ ನೀರು ಆಲೂಗಡ್ಡೆಯೊಳಗೆ ಪ್ರವೇಶಿಸಿದಂತೆ, ಮಣ್ಣಿನ ನೀರು ಪರಾಸರಣದಿಂದ ಬೇರು ರೋಮ ಕೋಶಗಳಿಗೆ ಪ್ರವೇಶಿಸುತ್ತದೆ.'
+          },
+          {
+            en: 'Plant roots pump water upward using air bubbles.',
+            kn: 'ಸಸ್ಯದ ಬೇರುಗಳು ಗಾಳಿಯ ಗುಳ್ಳೆಗಳಿಂದ ನೀರನ್ನು ತಳ್ಳುತ್ತವೆ.'
+          },
+          {
+            en: 'Roots absorb sugar from soil instead of water.',
+            kn: 'ಬೇರುಗಳು ಮಣ್ಣಿನಿಂದ ನೀರಿನ ಬದಲು ಸಕ್ಕರೆಯನ್ನು ಹೀರಿಕೊಳ್ಳುತ್ತವೆ.'
+          },
+          {
+            en: 'It shows roots only absorb boiled water.',
+            kn: 'ಬೇರುಗಳು ಕುದಿಸಿದ ನೀರನ್ನು ಮಾತ್ರ ಹೀರಿಕೊಳ್ಳುತ್ತವೆ ಎಂದು ತೋರಿಸುತ್ತದೆ.'
+          }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Root hair cells contain concentrated cell sap and selectively permeable membranes, drawing water from moist soil by osmosis just like the potato osmometer!',
+          kn: 'ಬೇರು ರೋಮ ಕೋಶಗಳಲ್ಲಿರುವ ದ್ರಾವಣ ಮತ್ತು ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆಗಳು, ಆಲೂಗಡ್ಡೆ ಪರಾಸರಣ ಮಾಪಕದಂತೆಯೇ ಮಣ್ಣಿನಿಂದ ನೀರನ್ನು ಹೀರಿಕೊಳ್ಳಲು ಸಹಾಯ ಮಾಡುತ್ತವೆ!'
+        }
+      }
+    ];
+
+    let quizState = { index: 0, score: 0, answered: false };
+
+    function renderQuiz() {
+      const panel = document.getElementById('quiz-panel');
+      if (quizState.index >= QUIZ_DATA.length) {
+        panel.innerHTML = `
+          <h3 style="margin:0 0 10px;color:#4ade80;">${tInline('Quiz Completed!', 'ರಸಪ್ರಶ್ನೆ ಪೂರ್ಣಗೊಂಡಿದೆ!')}</h3>
+          <p style="font-size:1.1rem;font-weight:700;margin:0 0 12px;">
+            ${tInline(`Your Score: ${quizState.score} / ${QUIZ_DATA.length}`, `ನಿಮ್ಮ ಅಂಕಗಳು: ${quizState.score} / ${QUIZ_DATA.length}`)}
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button id="btn-quiz-retry" class="action-btn primary" type="button">${tInline('Retry Quiz', 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ')}</button>
+            <button id="btn-quiz-raisin" class="action-btn" type="button">${tInline('Try Optional Raisin Activity', 'ಐಚ್ಛಿಕ ಒಣದ್ರಾಕ್ಷಿ ಚಟುವಟಿಕೆ ನೋಡಿ')}</button>
+          </div>
+        `;
+        document.getElementById('btn-quiz-retry').onclick = () => {
+          quizState = { index: 0, score: 0, answered: false };
+          renderQuiz();
+        };
+        document.getElementById('btn-quiz-raisin').onclick = () => {
+          goToStep(13); // Step 14 (0-based index 13)
+        };
+        return;
+      }
+
+      const item = QUIZ_DATA[quizState.index];
+      let html = `
+        <div style="font-size:0.75rem;color:#7dd3fc;font-weight:700;margin-bottom:6px;">
+          ${tInline(`QUESTION ${quizState.index + 1} OF ${QUIZ_DATA.length}`, `ಪ್ರಶ್ನೆ ${quizState.index + 1} / ${QUIZ_DATA.length}`)}
+        </div>
+        <div style="font-size:0.96rem;font-weight:700;margin-bottom:12px;line-height:1.45;">
+          ${t(item.q.en, item.q.kn)}
+        </div>
+        <div id="quiz-options-wrap">
+      `;
+      item.options.forEach((opt, i) => {
+        html += `<button class="quiz-option" data-opt="${i}" type="button">${t(opt.en, opt.kn)}</button>`;
+      });
+      html += `</div><div id="quiz-fb-slot"></div>`;
+      panel.innerHTML = html;
+
+      panel.querySelectorAll('.quiz-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (quizState.answered) return;
+          quizState.answered = true;
+          const chosen = Number(btn.dataset.opt);
+          const allBtns = panel.querySelectorAll('.quiz-option');
+          allBtns.forEach((b) => (b.disabled = true));
+          if (chosen === item.correct) {
+            quizState.score++;
+            btn.classList.add('correct');
+          } else {
+            btn.classList.add('wrong');
+            allBtns[item.correct].classList.add('correct');
+          }
+
+          const fb = document.getElementById('quiz-fb-slot');
+          fb.innerHTML = `
+            <div class="quiz-feedback">
+              <strong style="color:${chosen === item.correct ? '#4ade80' : '#fca5a5'}">
+                ${chosen === item.correct ? tInline('Correct!', 'ಸರಿ!') : tInline('Not quite right.', 'ಸರಿಯಲ್ಲ.')}
+              </strong>
+              <div style="margin-top:4px;">${t(item.explain.en, item.explain.kn)}</div>
+            </div>
+            <div style="margin-top:10px;text-align:right;">
+              <button id="btn-quiz-next" class="action-btn primary" type="button">
+                ${quizState.index < QUIZ_DATA.length - 1 ? tInline('Next Question', 'ಮುಂದಿನ ಪ್ರಶ್ನೆ') : tInline('Finish Quiz', 'ಫಲಿತಾಂಶ ನೋಡಿ')}
+              </button>
+            </div>
+          `;
+          document.getElementById('btn-quiz-next').onclick = () => {
+            quizState.index++;
+            quizState.answered = false;
+            renderQuiz();
+          };
+        });
+      });
+    }
+
+    // =========================================================================
+    // 24. LABEL MANAGER (Non-overlapping 2D projected SVG Leader Lines + Pills)
+    // =========================================================================
+    const labelContainer = document.getElementById('label-pills-container');
+    const leaderSvg = document.getElementById('leader-svg');
+    const labelPool = [];
+
+    function getLabelAnchorsForCurrentStep() {
+      const s = currentStepIndex + 1;
+      const anchors = [];
+      if (s === 1) {
+        anchors.push(
+          { id: 'soil', world: new THREE.Vector3(-1.8, 1.8, 0.2), en: 'Soil Particles', kn: 'ಮಣ್ಣಿನ ಕಣಗಳು' },
+          { id: 'root_water', world: new THREE.Vector3(-0.3, 1.65, 0.4), en: 'Water Molecules', kn: 'ನೀರಿನ ಕಣಗಳು' },
+          { id: 'root_hair', world: new THREE.Vector3(0.7, 1.75, 0.2), en: 'Root Hair Cell', kn: 'ಬೇರು ರೋಮ ಕೋಶ' },
+          { id: 'plant_root', world: new THREE.Vector3(2.1, 2.4, 0), en: 'Plant Root', kn: 'ಸಸ್ಯದ ಬೇರು' }
+        );
+      } else if (s === 2) {
+        anchors.push(
+          { id: 'high_water', world: new THREE.Vector3(-1.8, 2.5, 0), en: 'Higher Water Conc.', kn: 'ಹೆಚ್ಚು ನೀರಿನ ಸಾಂದ್ರತೆ' },
+          { id: 'membrane', world: new THREE.Vector3(0, 2.85, 0), en: 'Selectively Permeable Membrane', kn: 'ಅರೆ-ಪಾರಗಮ್ಯ ಪೊರೆ' },
+          { id: 'low_water', world: new THREE.Vector3(1.8, 2.5, 0), en: 'Concentrated Sugar Solution', kn: 'ಗಾಢ ಸಕ್ಕರೆ ದ್ರಾವಣ' }
+        );
+      } else if (s === 14) {
+        anchors.push(
+          { id: 'raisin_clean', world: new THREE.Vector3(-1.7, 2.35, 0), en: 'Clean Water (Swelling)', kn: 'ಶುದ್ಧ ನೀರು (ಉಬ್ಬುವಿಕೆ)' },
+          { id: 'raisin_salt', world: new THREE.Vector3(1.7, 2.35, 0), en: 'Salt Water (Shrinking)', kn: 'ಉಪ್ಪು ನೀರು (ಕುಗ್ಗುವಿಕೆ)' }
+        );
+      } else {
+        anchors.push(
+          { id: 'potato', world: potatoGroup.position.clone().add(new THREE.Vector3(-0.8, 2.7, 0)), en: 'Potato Osmometer', kn: 'ಆಲೂಗಡ್ಡೆ' },
+          { id: 'sugar_sol', world: potatoGroup.position.clone().add(new THREE.Vector3(0, currentSolutionHeightY + 0.15, 0)), en: 'Sugar Solution', kn: 'ಸಕ್ಕರೆ ದ್ರಾವಣ' },
+          { id: 'toothpick', world: potatoGroup.position.clone().add(new THREE.Vector3(1.55, INITIAL_LIQUID_Y + 0.22, 0)), en: 'Initial Level (0 mm)', kn: 'ಆರಂಭಿಕ ಮಟ್ಟ (0 ಮಿ.ಮೀ.)' },
+          { id: 'outer_water', world: new THREE.Vector3(-1.95, 1.05, 0.8), en: 'Outside Water', kn: 'ಹೊರಗಿನ ನೀರು' },
+          { id: 'bowl', world: new THREE.Vector3(2.45, 1.85, 0.9), en: 'Transparent Bowl', kn: 'ಪಾರದರ್ಶಕ ಬಟ್ಟಲು' }
+        );
+        if (s === 3) {
+          anchors.push(
+            { id: 'sugar_jar', world: sugarContainerGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0)), en: 'Sugar', kn: 'ಸಕ್ಕರೆ' },
+            { id: 'beaker', world: beakerGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0)), en: 'Water Beaker', kn: 'ನೀರಿನ ಬೀಕರ್' },
+            { id: 'spoon', world: spoonGroup.position.clone().add(new THREE.Vector3(0, 0.4, 0)), en: 'Spoon', kn: 'ಚಮಚ' },
+            { id: 'ruler', world: rulerGroup.position.clone().add(new THREE.Vector3(0, 0.4, 0)), en: 'Measuring Ruler', kn: 'ಅಳತೆಪಟ್ಟಿ' },
+            { id: 'graph_paper', world: graphPaperGroup.position.clone().add(new THREE.Vector3(0, 0.3, 0)), en: 'Graph Paper', kn: 'ಗ್ರಾಫ್ ಪೇಪರ್' }
+          );
+        }
+        if (s === 11) {
+          anchors.push({
+            id: 'boiled',
+            world: boiledSetupGroup.position.clone().add(new THREE.Vector3(0, 2.0, 0)),
+            en: 'Boiled Potato (Damaged Membranes)',
+            kn: 'ಬೇಯಿಸಿದ ಆಲೂಗಡ್ಡೆ'
+          });
+        }
+        if (s >= 9 && simElapsedHours > 0.3 && s <= 12) {
+          anchors.push({
+            id: 'final_lvl',
+            world: potatoGroup.position.clone().add(new THREE.Vector3(-0.3, currentSolutionHeightY + 0.45, 0.4)),
+            en: 'Raised Level',
+            kn: 'ಏರಿದ ಮಟ್ಟ'
+          });
+        }
+      }
+      return anchors;
+    }
+
+    function updateLabels() {
+      const show = experimentStarted && labelsEnabled && !uiTextHidden;
+      const s = currentStepIndex + 1;
+      waterArrowsGroup.visible = show && (s === 8 || s === 9 || s === 10 || s === 12);
+      const layer = document.getElementById('labels-layer');
+      if (!show) {
+        layer.style.display = 'none';
+        return;
+      }
+      layer.style.display = 'block';
+
+      const anchors = getLabelAnchorsForCurrentStep();
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const projected = [];
+
+      anchors.forEach((a) => {
+        const v = a.world.clone().project(camera);
+        if (v.z > 1) return;
+        const sx = (v.x * 0.5 + 0.5) * w;
+        const sy = (-v.y * 0.5 + 0.5) * h;
+        if (sx < 40 || sx > w - 40 || sy < 40 || sy > h - 75) return;
+        projected.push({
+          ...a,
+          ax: sx,
+          ay: sy,
+          lx: sx,
+          ly: Math.max(48, sy - 38)
+        });
+      });
+
+      // Simple non-overlap relaxation pass
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 0; i < projected.length; i++) {
+          for (let j = i + 1; j < projected.length; j++) {
+            const p1 = projected[i];
+            const p2 = projected[j];
+            const dx = p2.lx - p1.lx;
+            const dy = p2.ly - p1.ly;
+            if (Math.abs(dx) < 125 && Math.abs(dy) < 28) {
+              const pushY = (28 - Math.abs(dy)) * 0.55;
+              if (dy >= 0) {
+                p1.ly -= pushY;
+                p2.ly += pushY;
+              } else {
+                p1.ly += pushY;
+                p2.ly -= pushY;
+              }
+            }
+          }
+        }
+      }
+
+      // Sync DOM pills and SVG lines
+      while (labelPool.length < projected.length) {
+        const div = document.createElement('div');
+        div.className = 'label-pill';
+        labelContainer.appendChild(div);
+        labelPool.push(div);
+      }
+
+      let svgLines = '';
+      labelPool.forEach((div, idx) => {
+        if (idx >= projected.length) {
+          div.style.display = 'none';
+          return;
+        }
+        const p = projected[idx];
+        div.style.display = 'block';
+        div.style.left = `${p.lx}px`;
+        div.style.top = `${p.ly}px`;
+        div.textContent = tInline(p.en, p.kn);
+        if (activeMaterialId && p.id.includes(activeMaterialId)) {
+          div.classList.add('active-label');
+        } else {
+          div.classList.remove('active-label');
+        }
+        svgLines += `<circle cx="${p.ax}" cy="${p.ay}" r="3.5" fill="#38bdf8"/>`;
+        svgLines += `<line x1="${p.ax}" y1="${p.ay}" x2="${p.lx}" y2="${p.ly}" stroke="rgba(56,189,248,0.65)" stroke-width="1.4"/>`;
+      });
+      leaderSvg.innerHTML = svgLines;
+    }
+
+    // =========================================================================
+    // STEP ANIMATIONS, TIMER, MILESTONES & STATE MANAGER
+    // =========================================================================
+    let experimentStarted = false;
+    let currentStepIndex = 0; // 0..13
+    let stepAnimTime = 0;
+    let raisinPhase = 'water'; // 'water' | 'salt'
+    let raisinAnimProgress = 0;
+
+    function updateMeasureIndicator(topY) {
+      const h = Math.max(0.02, topY - INITIAL_LIQUID_Y);
+      measureLineMesh.scale.set(1, h, 1);
+      measureLineMesh.position.y = INITIAL_LIQUID_Y + h / 2;
+    }
+
+    function resetSimulationState() {
+      simRunning = false;
+      simFinished = false;
+      simElapsedHours = 0;
+      setSugarSolutionHeight(INITIAL_LIQUID_Y);
+      updateMeasureIndicator(INITIAL_LIQUID_Y);
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const hrs = Math.floor(simElapsedHours);
+      const mins = Math.floor((simElapsedHours - hrs) * 60);
+      document.getElementById('timer-clock').textContent = `${hrs}h ${String(mins).padStart(2, '0')}m`;
+      document.getElementById('timer-progress').style.width = `${(simElapsedHours / 3) * 100}%`;
+      document.getElementById('timer-label').textContent = tInline('Simulated Time', 'ಅಣಕು ಸಮಯ');
+      document.getElementById('timer-note').textContent = tInline(
+        'Accelerated lab simulation (2–3 hours in seconds)',
+        'ವೇಗವರ್ಧಿತ ಪ್ರಯೋಗ ಸಮಯ (2–3 ಗಂಟೆಗಳು ಕೆಲವು ಸೆಕೆಂಡುಗಳಲ್ಲಿ)'
+      );
+      [0, 1, 2, 3].forEach((m) => {
+        const el = document.getElementById(`ms-${m}`);
+        el.textContent = tInline(`${m}h`, `${m} ಗಂಟೆ`);
+        if (simElapsedHours >= m - 0.01) el.classList.add('reached');
+        else el.classList.remove('reached');
+      });
+    }
+
+    function applyStepSceneState(idx) {
+      const s = idx + 1;
+      stepAnimTime = 0;
+
+      // Reset temporary visibility
+      rootDioramaGroup.visible = s === 1;
+      microOsmosisGroup.visible = s === 2;
+      raisinActivityGroup.visible = s === 14;
+
+      const showMainLab = s !== 1 && s !== 2 && s !== 14;
+      osmometerAssembly.visible = showMainLab;
+      sugarContainerGroup.visible = showMainLab;
+      beakerGroup.visible = showMainLab;
+      spoonGroup.visible = showMainLab;
+      toothpicksTableGroup.visible = showMainLab;
+      rulerGroup.visible = showMainLab;
+      tapeGroup.visible = showMainLab;
+      pencilGroup.visible = showMainLab;
+      graphPaperGroup.visible = showMainLab;
+      dataSheetGroup.visible = showMainLab;
+      boiledSetupGroup.visible = showMainLab;
+
+      // Reset spoon / ruler / peel defaults
+      spoonGroup.position.copy(interactiveObjects.find((o) => o.id === 'spoon').basePos);
+      spoonGroup.rotation.set(0, 0.35, 0);
+      rulerGroup.position.copy(interactiveObjects.find((o) => o.id === 'ruler').basePos);
+      rulerGroup.rotation.set(-Math.PI / 2, 0, 0.25);
+      boiledSetupGroup.position.copy(interactiveObjects.find((o) => o.id === 'boiled_potato').basePos);
+      peelGroup.visible = s === 4;
+      beakerSugarPile.visible = s === 5;
+
+      // Cutaway & cellular tissue view in Step 8 (and optional cutaway toggle)
+      const isCutaway = s === 8;
+      fullPotatoMesh.visible = !isCutaway;
+      cutawayPotatoMesh.visible = isCutaway;
+      tissueFlowGroup.visible = isCutaway;
+
+      // Sugar solution & toothpick visibility by step
+      sugarSolutionGroup.visible = s >= 5 && showMainLab;
+      toothpickMarkerGroup.visible = s >= 6 && showMainLab;
+      outerWaterMesh.visible = s >= 7 && showMainLab;
+      measureIndicatorGroup.visible = s === 10;
+
+      if (s < 9) {
+        setSugarSolutionHeight(INITIAL_LIQUID_Y);
+      } else if (s === 10 || s >= 11) {
+        if (simElapsedHours < 0.5) {
+          simElapsedHours = 3.0;
+          simFinished = true;
+        }
+        const demoMm = getIllustrativeRiseMm(simElapsedHours);
+        const targetY = INITIAL_LIQUID_Y + demoMm * 0.032;
+        setSugarSolutionHeight(targetY);
+        updateMeasureIndicator(targetY);
+      }
+
+      if (s === 10) {
+        // Position ruler vertically right beside the potato cavity for close-up mm reading
+        rulerGroup.position.set(1.18, BOWL_INNER_FLOOR_Y + 1.85, 0.35);
+        rulerGroup.rotation.set(0, -0.35, 0);
+      }
+
+      if (s === 11) {
+        // Bring boiled potato neatly beside main potato for side-by-side comparison
+        boiledSetupGroup.position.set(-4.2, 0, 0);
+      }
+
+      // Panels visibility
+      document.getElementById('timer-panel').classList.toggle('visible', s === 9 || s === 10);
+      document.getElementById('data-panel').classList.toggle('visible', s === 9 || s === 10);
+      document.getElementById('quiz-panel').classList.toggle('visible', s === 13);
+      if (s === 13) renderQuiz();
+
+      // Move camera smoothly
+      const stepData = STEPS[idx];
+      moveCameraTo(stepData.cam.pos, stepData.cam.look);
+    }
+
+    function renderStepPanel() {
+      const stepData = STEPS[currentStepIndex];
+      document.getElementById('step-badge').innerHTML = tInline(stepData.badge.en, stepData.badge.kn);
+      document.getElementById('step-title').innerHTML = t(stepData.title.en, stepData.title.kn);
+      document.getElementById('step-body').innerHTML = t(stepData.body.en, stepData.body.kn);
+
+      const actionArea = document.getElementById('step-action-area');
+      actionArea.innerHTML = '';
+
+      if (stepData.id === 9) {
+        const obsBtn = document.createElement('button');
+        obsBtn.type = 'button';
+        obsBtn.className = 'action-btn primary';
+        obsBtn.textContent = simRunning
+          ? tInline('Observation Running...', 'ವೀಕ್ಷಣೆ ನಡೆಯುತ್ತಿದೆ...')
+          : tInline('START 3-HOUR OBSERVATION', '3 ಗಂಟೆಗಳ ವೀಕ್ಷಣೆಯನ್ನು ಪ್ರಾರಂಭಿಸಿ');
+        obsBtn.onclick = () => {
+          simElapsedHours = 0;
+          simRunning = true;
+          simFinished = false;
+          setSugarSolutionHeight(INITIAL_LIQUID_Y);
+          updateTimerDisplay();
+          renderStepPanel();
+        };
+        actionArea.appendChild(obsBtn);
+      }
+
+      if (stepData.id === 12) {
+        const quizBtn = document.createElement('button');
+        quizBtn.type = 'button';
+        quizBtn.className = 'action-btn primary';
+        quizBtn.textContent = tInline('Start Quiz (5 Questions)', 'ರಸಪ್ರಶ್ನೆ ಪ್ರಾರಂಭಿಸಿ (5 ಪ್ರಶ್ನೆಗಳು)');
+        quizBtn.onclick = () => goToStep(12);
+        actionArea.appendChild(quizBtn);
+      }
+
+      if (stepData.id === 14) {
+        const bWater = document.createElement('button');
+        bWater.type = 'button';
+        bWater.className = `action-btn ${raisinPhase === 'water' ? 'active-chip' : ''}`;
+        bWater.textContent = tInline('1. Soak in Clean Water (Overnight)', '1. ಶುದ್ಧ ನೀರಿನಲ್ಲಿ ನೆನೆಸಿ (ರಾತ್ರಿಯಿಡೀ)');
+        bWater.onclick = () => {
+          raisinPhase = 'water';
+          raisinAnimProgress = 0;
+          renderStepPanel();
+        };
+
+        const bSalt = document.createElement('button');
+        bSalt.type = 'button';
+        bSalt.className = `action-btn ${raisinPhase === 'salt' ? 'active-chip' : ''}`;
+        bSalt.textContent = tInline('2. Place in Salt Water (3 Hours)', '2. ಉಪ್ಪಿನ ನೀರಿನಲ್ಲಿ ಇಡಿ (3 ಗಂಟೆ)');
+        bSalt.onclick = () => {
+          raisinPhase = 'salt';
+          raisinAnimProgress = 0;
+          renderStepPanel();
+        };
+        actionArea.append(bWater, bSalt);
+      }
+
+      if (stepData.id === 9 || stepData.id === 10) {
+        renderDataTable();
+        updateTimerDisplay();
+      }
+    }
+
+    function goToStep(idx) {
+      currentStepIndex = THREE.MathUtils.clamp(idx, 0, STEPS.length - 1);
+      applyStepSceneState(currentStepIndex);
+      renderStepPanel();
+    }
+
+    // =========================================================================
+    // 17. RAYCASTER, MATERIAL BLINK ACTIVATION, DRAGGING & FOCUS BAR
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const dragIntersect = new THREE.Vector3();
+    const dragOffset = new THREE.Vector3();
+
+    let activeMaterialId = null;
+    let isDraggingMaterial = false;
+    let activeEntry = null;
+
+    function setFocusMode(enabled) {
+      document.body.classList.toggle('touch-focus-mode', enabled);
+      // When touched/focus mode is active, hide secondary panels & show Next, Preview, Stop
+      document.getElementById('step-panel').classList.toggle('hidden-ui', enabled || uiTextHidden);
+      document.getElementById('timer-panel').classList.toggle('hidden-ui', enabled || uiTextHidden);
+      document.getElementById('data-panel').classList.toggle('hidden-ui', enabled || uiTextHidden);
+    }
+
+    function activateMaterial(entry) {
+      // Restore previous material emissive
+      clearActiveMaterialVisuals();
+      activeMaterialId = entry.id;
+      activeEntry = entry;
+
+      // Show active material card (unless Hide Text is enabled)
+      const card = document.getElementById('material-card');
+      document.getElementById('material-active-tag').textContent = tInline('ACTIVE MATERIAL (BLINKING)', 'ಸಕ್ರಿಯ ವಸ್ತು');
+      document.getElementById('material-title').innerHTML = tInline(entry.labels.en, entry.labels.kn);
+      document.getElementById('material-desc').innerHTML = t(entry.desc.en, entry.desc.kn);
+      card.classList.add('visible');
+      card.classList.toggle('hidden-ui', uiTextHidden);
+
+      // Hide all buttons and show Next, Preview, Stop!
+      setFocusMode(true);
+    }
+
+    function clearActiveMaterialVisuals() {
+      interactiveObjects.forEach((obj) => {
+        obj.meshGroup.traverse((child) => {
+          if (child.isMesh && child.material && child.material.emissive && child.userData.origEmissive) {
+            child.material.emissive.copy(child.userData.origEmissive);
+            child.material.emissiveIntensity = child.userData.origEmissiveIntensity;
+          }
+        });
+      });
+    }
+
+    function deactivateMaterialFocus() {
+      clearActiveMaterialVisuals();
+      activeMaterialId = null;
+      activeEntry = null;
+      isDraggingMaterial = false;
+      controls.enabled = true;
+      document.getElementById('material-card').classList.remove('visible');
+      setFocusMode(false);
+    }
+
+    function getPointerNdc(clientX, clientY) {
+      pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+    }
+
+    function findInteractiveEntryFromHits(hits) {
+      for (const hit of hits) {
+        let obj = hit.object;
+        while (obj) {
+          if (obj.userData && obj.userData.interactiveId) {
+            return interactiveObjects.find((e) => e.id === obj.userData.interactiveId) || null;
+          }
+          obj = obj.parent;
+        }
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!experimentStarted) return;
+      getPointerNdc(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(scene.children, true);
+      const entry = findInteractiveEntryFromHits(hits);
+
+      if (entry) {
+        activateMaterial(entry);
+        if (entry.movable) {
+          isDraggingMaterial = true;
+          controls.enabled = false;
+          dragPlane.set(new THREE.Vector3(0, 1, 0), -entry.meshGroup.position.y);
+          if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+            dragOffset.copy(entry.meshGroup.position).sub(dragIntersect);
+          }
+        }
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!experimentStarted || !isDraggingMaterial || !activeEntry) return;
+      getPointerNdc(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNdc, camera);
+      if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+        const nextX = THREE.MathUtils.clamp(dragIntersect.x + dragOffset.x, -7.2, 7.2);
+        const nextZ = THREE.MathUtils.clamp(dragIntersect.z + dragOffset.z, -4.4, 4.4);
+        activeEntry.meshGroup.position.x = nextX;
+        activeEntry.meshGroup.position.z = nextZ;
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isDraggingMaterial) {
+        isDraggingMaterial = false;
+        controls.enabled = true;
+      }
+    });
+
+    // =========================================================================
+    // 20, 21, 22, 29, 30. BUTTON HANDLERS (START, NEXT, REVIEW, PASS, LABEL, LANG, HIDE TEXT, LAPTOP/MOBILE, FOCUS BAR)
+    // =========================================================================
+    document.getElementById('btn-start').addEventListener('click', () => {
+      experimentStarted = true;
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('teaching-ui').classList.add('visible');
+      goToStep(0);
+    });
+
+    function handleNext() {
+      deactivateMaterialFocus();
+      if (currentStepIndex < STEPS.length - 1) {
+        goToStep(currentStepIndex + 1);
+      } else {
+        // Replay from Step 1 cleanly
+        resetSimulationState();
+        quizState = { index: 0, score: 0, answered: false };
+        goToStep(0);
+      }
+    }
+
+    function handleReview() {
+      if (currentStepIndex === 8) {
+        resetSimulationState();
+      }
+      if (currentStepIndex === 12) {
+        quizState = { index: 0, score: 0, answered: false };
+      }
+      applyStepSceneState(currentStepIndex);
+      renderStepPanel();
+    }
+
+    function handlePass() {
+      handleNext();
+    }
+
+    document.getElementById('btn-next').addEventListener('click', handleNext);
+    document.getElementById('btn-review').addEventListener('click', handleReview);
+    document.getElementById('btn-pass').addEventListener('click', handlePass);
+
+    // Focused Bar (shown when a 3D object is touched/dragged)
+    document.getElementById('btn-focus-next').addEventListener('click', handleNext);
+    document.getElementById('btn-focus-preview').addEventListener('click', () => {
+      // Preview replays the current step/object animation while keeping focus
+      stepAnimTime = 0;
+      if (currentStepIndex === 8) {
+        simElapsedHours = 0;
+        simRunning = true;
+      }
+      if (activeEntry) {
+        const p = activeEntry.meshGroup.position;
+        moveCameraTo([p.x + 2.4, p.y + 3.0, p.z + 3.4], [p.x, p.y + 0.8, p.z]);
+      } else {
+        handleReview();
+      }
+    });
+    document.getElementById('btn-focus-stop').addEventListener('click', () => {
+      simRunning = false;
+      deactivateMaterialFocus();
+    });
+
+    // LABEL ON/OFF
+    const btnLabels = document.getElementById('btn-labels');
+    btnLabels.addEventListener('click', () => {
+      labelsEnabled = !labelsEnabled;
+      updateControlButtonLabels();
+    });
+
+    // LANGUAGE SWITCH (EN -> KN -> BOTH)
+    const btnLang = document.getElementById('btn-lang');
+    btnLang.addEventListener('click', () => {
+      if (currentLang === 'BOTH') currentLang = 'EN';
+      else if (currentLang === 'EN') currentLang = 'KN';
+      else currentLang = 'BOTH';
+      updateControlButtonLabels();
+      renderStepPanel();
+      if (currentStepIndex === 12) renderQuiz();
+      if (activeEntry) activateMaterial(activeEntry);
+    });
+
+    // HIDE / SHOW TEXT & UI
+    const btnHideUi = document.getElementById('btn-hide-ui');
+    btnHideUi.addEventListener('click', () => {
+      uiTextHidden = !uiTextHidden;
+      document.getElementById('step-panel').classList.toggle('hidden-ui', uiTextHidden);
+      document.getElementById('timer-panel').classList.toggle('hidden-ui', uiTextHidden);
+      document.getElementById('data-panel').classList.toggle('hidden-ui', uiTextHidden);
+      document.getElementById('quiz-panel').classList.toggle('hidden-ui', uiTextHidden);
+      document.getElementById('material-card').classList.toggle('hidden-ui', uiTextHidden);
+      updateControlButtonLabels();
+    });
+
+    // LAPTOP / MOBILE LAYOUT SWITCH
+    const btnDevice = document.getElementById('btn-device');
+    btnDevice.addEventListener('click', () => {
+      isMobileMode = !isMobileMode;
+      document.body.classList.toggle('mobile-mode', isMobileMode);
+      camera.fov = isMobileMode ? 52 : 45;
+      camera.updateProjectionMatrix();
+      updateControlButtonLabels();
+    });
+
+    function updateControlButtonLabels() {
+      document.getElementById('btn-next').textContent = tInline('NEXT', 'ಮುಂದೆ');
+      document.getElementById('btn-review').textContent = tInline('REVIEW', 'ಪೂರ್ವವೀಕ್ಷಣೆ');
+      document.getElementById('btn-pass').textContent = tInline('PASS', 'ಬಿಟ್ಟುಬಿಡಿ');
+      document.getElementById('btn-focus-next').textContent = tInline('NEXT', 'ಮುಂದೆ');
+      document.getElementById('btn-focus-preview').textContent = tInline('PREVIEW', 'ಪೂರ್ವವೀಕ್ಷಣೆ');
+      document.getElementById('btn-focus-stop').textContent = tInline('STOP', 'ನಿಲ್ಲಿಸಿ');
+
+      btnLabels.textContent = labelsEnabled
+        ? tInline('LABEL ON', 'ಲೇಬಲ್ ಆನ್')
+        : tInline('LABEL OFF', 'ಲೇಬಲ್ ಆಫ್');
+      btnLabels.classList.toggle('toggle-on', labelsEnabled);
+
+      btnLang.textContent = currentLang === 'EN' ? 'LANG: EN' : currentLang === 'KN' ? 'ಭಾಷೆ: ಕನ್ನಡ' : 'LANG: EN+ಕನ್ನಡ';
+
+      btnHideUi.textContent = uiTextHidden
+        ? tInline('SHOW TEXT', 'ಪಠ್ಯ ತೋರಿಸಿ')
+        : tInline('HIDE TEXT', 'ಪಠ್ಯ ಮರೆಮಾಡಿ');
+      btnHideUi.classList.toggle('toggle-on', uiTextHidden);
+
+      btnDevice.textContent = isMobileMode
+        ? tInline('MOBILE VIEW', 'ಮೊಬೈಲ್')
+        : tInline('LAPTOP VIEW', 'ಲ್ಯಾಪ್‌ಟಾಪ್');
+    }
+    updateControlButtonLabels();
+
+    // =========================================================================
+    // 31. ANIMATION LOOP, RESIZING & VISIBILITY OPTIMIZATION
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let isTabHidden = false;
+
+    document.addEventListener('visibilitychange', () => {
+      isTabHidden = document.hidden;
+      if (!isTabHidden) clock.getDelta();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (isTabHidden) return;
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+      stepAnimTime += dt;
+
+      // Smooth camera transition
+      if (camAnim.active) {
+        camera.position.lerp(camAnim.targetPos, 0.06);
+        controls.target.lerp(camAnim.targetLook, 0.06);
+        if (camera.position.distanceTo(camAnim.targetPos) < 0.04) {
+          camAnim.active = false;
+        }
+      }
+
+      // Gentle turntable preview before Start is clicked
+      if (!experimentStarted) {
+        osmometerAssembly.rotation.y = Math.sin(elapsed * 0.35) * 0.28;
+      } else {
+        osmometerAssembly.rotation.y = THREE.MathUtils.lerp(osmometerAssembly.rotation.y, 0, 0.08);
+      }
+
+      // Active Touched/Dragged Material Blinking Highlight
+      if (activeEntry) {
+        const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * 10.5));
+        activeEntry.meshGroup.traverse((child) => {
+          if (child.isMesh && child.material && child.material.emissive) {
+            child.material.emissive.setHex(0xfacc15);
+            child.material.emissiveIntensity = blink * 0.72;
+          }
+        });
+      }
+
+      // Step-Specific Animations
+      const s = currentStepIndex + 1;
+
+      // Step 1: Water entering root hair cell
+      if (s === 1 && rootDioramaGroup.visible) {
+        rootWaterParticles.forEach((p) => {
+          p.userData.phase = (p.userData.phase + dt * 0.26) % 1;
+          const x = THREE.MathUtils.lerp(-2.6, 1.85, p.userData.phase);
+          p.position.set(x, 0.52 + p.userData.offsetY * (1 - p.userData.phase * 0.5), p.userData.offsetZ);
+        });
+      }
+
+      // Step 2: Microscopic two-compartment osmosis across membrane
+      if (s === 2 && microOsmosisGroup.visible) {
+        microWaterParticles.forEach((wp) => {
+          wp.userData.phase = (wp.userData.phase + dt * wp.userData.speed) % 1;
+          const x = THREE.MathUtils.lerp(-2.7, 2.7, wp.userData.phase);
+          wp.position.set(x, wp.userData.y + Math.sin(elapsed * 3 + wp.userData.phase * 8) * 0.08, wp.userData.z);
+        });
+        microSugarParticles.forEach((sp) => {
+          sp.position.y = sp.userData.base.y + Math.sin(elapsed * 2.2 + sp.userData.seed) * 0.09;
+          sp.position.x = sp.userData.base.x + Math.cos(elapsed * 1.8 + sp.userData.seed) * 0.07;
+        });
+      }
+
+      // Step 4: Preparing potato (spoon carving & peel lift animation)
+      if (s === 4) {
+        const p = Math.min(1, stepAnimTime * 0.35);
+        peelGroup.children.forEach((strip, idx) => {
+          strip.position.y = 2.0 + Math.sin(elapsed * 1.6 + idx) * 0.12 - p * 0.35;
+        });
+        spoonGroup.position.set(Math.cos(elapsed * 2.2) * 0.25, BOWL_INNER_FLOOR_Y + POTATO_HEIGHT + 0.55, Math.sin(elapsed * 2.2) * 0.25);
+        spoonGroup.rotation.set(0.3, elapsed * 2.2, -0.5);
+      }
+
+      // Step 5: Preparing Sugar Solution (stirring inside beaker + filling cavity)
+      if (s === 5) {
+        const cycle = (stepAnimTime % 6) / 6;
+        if (cycle < 0.6) {
+          // Stirring inside beaker
+          const a = elapsed * 6.5;
+          spoonGroup.position.set(-4.3 + Math.cos(a) * 0.22, 1.35, 1.55 + Math.sin(a) * 0.22);
+          spoonGroup.rotation.set(0, a, -1.25);
+          beakerSugarPile.scale.setScalar(Math.max(0.05, 1 - cycle / 0.55));
+          setSugarSolutionHeight(CAVITY_BOTTOM_Y + 0.15);
+        } else {
+          // Pouring solution into cavity up to initial level
+          const pourT = (cycle - 0.6) / 0.4;
+          beakerSugarPile.scale.setScalar(0.05);
+          spoonGroup.position.copy(interactiveObjects.find((o) => o.id === 'spoon').basePos);
+          spoonGroup.rotation.set(0, 0.35, 0);
+          setSugarSolutionHeight(THREE.MathUtils.lerp(CAVITY_BOTTOM_Y + 0.15, INITIAL_LIQUID_Y, pourT));
+        }
+      }
+
+      // Step 8: Cutaway cellular tissue water flow (Outer Water -> Tissue Cells -> Cavity Sugar Solution)
+      if (s === 8 && tissueFlowGroup.visible) {
+        osmosisFlowParticles.forEach((fp) => {
+          fp.userData.phase = (fp.userData.phase + dt * 0.28) % 1;
+          const r = THREE.MathUtils.lerp(2.15, 0.25, fp.userData.phase);
+          const theta = fp.userData.theta;
+          const y = THREE.MathUtils.lerp(0.95, INITIAL_LIQUID_Y + 0.15, fp.userData.phase) + fp.userData.yOffset;
+          fp.position.set(Math.sin(theta) * r, y, Math.cos(theta) * r);
+        });
+        cavitySugarParticles.forEach((csp) => {
+          csp.position.y = csp.userData.base.y + Math.sin(elapsed * 2.5 + csp.userData.seed) * 0.05;
+        });
+      }
+
+      // Step 9: Simulated 3-Hour Experiment Time-Lapse
+      if (s === 9 && simRunning) {
+        simElapsedHours = Math.min(3.0, simElapsedHours + dt * 0.38); // ~8 seconds for 3 hours
+        const demoMm = getIllustrativeRiseMm(simElapsedHours);
+        const nextY = INITIAL_LIQUID_Y + demoMm * 0.032;
+        setSugarSolutionHeight(nextY);
+        updateTimerDisplay();
+        renderGraph();
+        if (simElapsedHours >= 3.0) {
+          simRunning = false;
+          simFinished = true;
+          renderStepPanel();
+        }
+      }
+
+      // Step 14: Raisins swelling in clean water / shrinking in salt water
+      if (s === 14 && raisinActivityGroup.visible) {
+        raisinAnimProgress = Math.min(1, raisinAnimProgress + dt * 0.45);
+        raisinMeshes.forEach((rm) => {
+          const targetPos = raisinPhase === 'water' ? rm.userData.waterPos : rm.userData.saltPos;
+          rm.position.lerp(targetPos, 0.08);
+          const targetScale =
+            raisinPhase === 'water'
+              ? new THREE.Vector3(1.45, 1.32, 1.45) // Swollen plump raisins
+              : new THREE.Vector3(0.75, 0.55, 0.85); // Shrunken wrinkled raisins
+          rm.scale.lerp(targetScale, 0.04);
+        });
+      }
+
+      controls.update();
+      updateLabels();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

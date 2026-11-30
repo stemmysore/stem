@@ -1,0 +1,3060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mixture &amp; Separation – Separating Funnel | ಮಿಶ್ರಣ ಮತ್ತು ಬೇರ್ಪಡಿಸುವ ವಿಧಾನಗಳು – ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #0e1621;
+      --hud-bg: rgba(15, 23, 36, 0.86);
+      --hud-border: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --font-stack: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-stack);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      outline: none;
+    }
+
+    /* 3D Labels & Leader Lines */
+    #labels-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.25s ease;
+    }
+
+    #labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      transition: opacity 0.25s ease;
+    }
+
+    .labels-hidden #labels-svg,
+    .labels-hidden #labels-layer {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .obj-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 36, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      text-align: center;
+    }
+
+    .obj-label.active-highlight {
+      background: rgba(2, 132, 199, 0.96);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+      z-index: 8;
+      animation: labelBlink 0.6s infinite alternate;
+    }
+
+    @keyframes labelBlink {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to { transform: translate(-50%, -50%) scale(1.07); }
+    }
+
+    .obj-label .kn-sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #e2e8f0;
+    }
+
+    /* Hide-Instruction Mode: hides ONLY the top instruction/introduction panel, keeping control buttons visible */
+    #app.ui-hidden #teaching-hud {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    /* Start Screen */
+    #start-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 24px 20px clamp(36px, 8vh, 72px);
+      background: linear-gradient(
+        to bottom,
+        rgba(14, 22, 33, 0.56) 0%,
+        rgba(14, 22, 33, 0.06) 38%,
+        rgba(14, 22, 33, 0.16) 65%,
+        rgba(14, 22, 33, 0.70) 100%
+      );
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    #start-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .start-header {
+      position: absolute;
+      top: clamp(18px, 4.5vh, 44px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 760px);
+      text-align: center;
+      padding: 15px 20px;
+      background: rgba(15, 23, 36, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .start-title-en {
+      font-size: clamp(1.2rem, 2.8vw, 2rem);
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .start-title-kn {
+      font-size: clamp(1rem, 2.1vw, 1.48rem);
+      font-weight: 600;
+      color: #bae6fd;
+      line-height: 1.42;
+    }
+
+    #btn-start {
+      pointer-events: auto;
+      cursor: pointer;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 48px;
+      font-family: var(--font-stack);
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #082f49;
+      background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 55%, #0ea5e9 100%);
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.45);
+      transition: transform 0.16s ease;
+    }
+
+    #btn-start:active {
+      transform: scale(0.97);
+    }
+
+    /* Teaching HUD */
+    #teaching-hud {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(95vw, 760px);
+      z-index: 15;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    #teaching-hud.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .step-card {
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .step-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .step-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #38bdf8;
+    }
+
+    .step-density-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .step-title {
+      font-size: clamp(0.92rem, 1.75vw, 1.12rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.32;
+      margin-bottom: 4px;
+    }
+
+    .step-desc {
+      font-size: clamp(0.78rem, 1.4vw, 0.9rem);
+      color: var(--text-muted);
+      line-height: 1.4;
+      white-space: pre-line;
+    }
+
+    .step-status-note {
+      margin-top: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+
+    .step-status-note.prompt {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    .step-status-note.warn {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+
+    .step-safety-line {
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: #fca5a5;
+      line-height: 1.35;
+    }
+
+    .object-info-toast {
+      align-self: center;
+      max-width: min(92vw, 540px);
+      background: rgba(15, 23, 36, 0.93);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      border-radius: 11px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      line-height: 1.38;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+    }
+
+    .object-info-toast.show {
+      display: block;
+    }
+
+    .object-info-toast strong {
+      color: #7dd3fc;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Bottom Control Bar */
+    #control-bar {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      max-width: 96vw;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: rgba(15, 23, 36, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    #control-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    #control-bar.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .ctrl-btn {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.92);
+      color: #f8fafc;
+      font-family: var(--font-stack);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .ctrl-btn.active-toggle {
+      background: rgba(14, 165, 233, 0.25);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
+    .ctrl-btn.stop-active {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+
+    .ctrl-btn.reset-btn {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+
+    /* Quiz Overlay */
+    #quiz-overlay {
+      position: absolute;
+      inset: 0 0 76px 0;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(10, 16, 26, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    #quiz-overlay.visible {
+      display: flex;
+    }
+
+    .quiz-card {
+      width: min(94vw, 640px);
+      max-height: 100%;
+      overflow-y: auto;
+      background: #111b2b;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    .quiz-question {
+      font-size: clamp(1rem, 1.8vw, 1.14rem);
+      font-weight: 700;
+      line-height: 1.45;
+      color: #ffffff;
+      margin-bottom: 14px;
+      white-space: pre-line;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .quiz-opt-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f1f5f9;
+      font-family: var(--font-stack);
+      font-size: 0.92rem;
+      line-height: 1.4;
+      cursor: pointer;
+      min-height: 46px;
+    }
+
+    .quiz-opt-btn.correct {
+      background: rgba(22, 163, 74, 0.28);
+      border-color: #22c55e;
+      color: #dcfce7;
+    }
+
+    .quiz-opt-btn.wrong {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: #ef4444;
+      color: #fee2e2;
+    }
+
+    .quiz-feedback {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    .quiz-feedback.ok {
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+
+    .quiz-feedback.bad {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .quiz-footer {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .quiz-action-btn {
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: none;
+      background: #0ea5e9;
+      color: #fff;
+      font-family: var(--font-stack);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quiz-score-box {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .quiz-score-num {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #38bdf8;
+      margin: 8px 0;
+    }
+
+    #webgl-error {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: #0e1621;
+      color: #f8fafc;
+    }
+
+    @media (max-width: 680px) {
+      #teaching-hud {
+        width: 96vw;
+        top: max(6px, env(safe-area-inset-top));
+      }
+      .step-card {
+        padding: 8px 11px;
+      }
+      .step-title {
+        font-size: 0.89rem;
+      }
+      .step-desc {
+        font-size: 0.76rem;
+      }
+      #control-bar {
+        width: 96vw;
+        justify-content: flex-start;
+        padding: 6px 8px;
+        gap: 5px;
+        bottom: max(8px, env(safe-area-inset-bottom));
+      }
+      .ctrl-btn {
+        min-height: 44px;
+        padding: 8px 11px;
+        font-size: 0.77rem;
+      }
+      .obj-label {
+        font-size: 10px;
+        padding: 3px 6px;
+      }
+      .obj-label .kn-sub {
+        font-size: 9px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-container">
+      <svg id="labels-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="labels-layer"></div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+      <div class="start-header">
+        <h1 class="start-title-en">Mixture &amp; Separation – Separating Funnel</h1>
+        <p class="start-title-kn">ಮಿಶ್ರಣ ಮತ್ತು ಬೇರ್ಪಡಿಸುವ ವಿಧಾನಗಳು – ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆ</p>
+      </div>
+      <button id="btn-start" type="button">START</button>
+    </div>
+
+    <!-- Teaching HUD -->
+    <div id="teaching-hud">
+      <div class="step-card">
+        <div class="step-top-row">
+          <span id="hud-step-badge" class="step-badge"></span>
+          <span id="hud-density-chip" class="step-density-chip" style="display:none;"></span>
+        </div>
+        <div id="hud-title" class="step-title"></div>
+        <div id="hud-desc" class="step-desc"></div>
+        <div id="hud-status-note" class="step-status-note" style="display:none;"></div>
+        <div id="hud-safety-line" class="step-safety-line" style="display:none;"></div>
+      </div>
+      <div id="object-info-toast" class="object-info-toast"></div>
+    </div>
+
+    <!-- Teaching Control Bar -->
+    <div id="control-bar">
+      <button id="btn-preview" class="ctrl-btn" type="button"></button>
+      <button id="btn-next" class="ctrl-btn primary" type="button"></button>
+      <button id="btn-reset" class="ctrl-btn reset-btn" type="button"></button>
+      <button id="btn-label" class="ctrl-btn active-toggle" type="button"></button>
+      <button id="btn-hide" class="ctrl-btn" type="button"></button>
+      <button id="btn-stop" class="ctrl-btn" type="button"></button>
+      <button id="btn-lang" class="ctrl-btn" type="button"></button>
+    </div>
+
+    <!-- Quiz Overlay -->
+    <div id="quiz-overlay">
+      <div class="quiz-card" id="quiz-card"></div>
+    </div>
+
+    <!-- WebGL Error Fallback -->
+    <div id="webgl-error">
+      <div>
+        <h2>WebGL Not Available</h2>
+        <p style="margin-top:8px; color:#cbd5e1;">Please enable WebGL in your browser to view this 3D simulation.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. LANGUAGE MANAGER & COMPLETE BILINGUAL CONTENT (EN / KN / BOTH)
+    // =========================================================================
+    let currentLang = 'EN'; // 'EN' | 'KN' | 'BOTH'
+
+    function t(obj) {
+      if (!obj) return '';
+      if (typeof obj === 'string') return obj;
+      if (currentLang === 'EN') return obj.en;
+      if (currentLang === 'KN') return obj.kn;
+      return `${obj.en} / ${obj.kn}`;
+    }
+
+    function tBlock(obj) {
+      if (!obj) return '';
+      if (typeof obj === 'string') return obj;
+      if (currentLang === 'EN') return obj.en;
+      if (currentLang === 'KN') return obj.kn;
+      return `${obj.en}\n${obj.kn}`;
+    }
+
+    const UI_TEXT = {
+      preview: { en: 'PREVIEW', kn: 'ಹಿಂದಿನದು' },
+      stop: { en: 'STOP', kn: 'ನಿಲ್ಲಿಸು' },
+      play: { en: 'PLAY', kn: 'ಮುಂದುವರಿಸು' },
+      next: { en: 'NEXT', kn: 'ಮುಂದೆ' },
+      reset: { en: 'RESET', kn: 'ಮರುಹೊಂದಿಸು' },
+      labelOn: { en: 'LABEL: ON', kn: 'ಲೇಬಲ್: ಆನ್' },
+      labelOff: { en: 'LABEL: OFF', kn: 'ಲೇಬಲ್: ಆಫ್' },
+      hide: { en: 'HIDE TEXT', kn: 'ಪಠ್ಯ ಮರೆಮಾಡು' },
+      show: { en: 'SHOW TEXT', kn: 'ಪಠ್ಯ ತೋರಿಸು' },
+      langLabel: {
+        EN: 'EN / ಕನ್ನಡ',
+        KN: 'ಕನ್ನಡ / EN',
+        BOTH: 'EN + ಕನ್ನಡ'
+      },
+      densityChip: {
+        en: 'Density: Petrol 0.74 < Diesel 0.83 < Oil 0.91 < Water 1.00 < Mango Juice 1.04 g/cm³',
+        kn: 'ಸಾಂದ್ರತೆ: ಪೆಟ್ರೋಲ್ 0.74 < ಡೀಸೆಲ್ 0.83 < ಎಣ್ಣೆ 0.91 < ನೀರು 1.00 < ಮಾವಿನ ರಸ 1.04 ಗ್ರಾಂ/ಘನ ಸೆಂ.ಮೀ'
+      },
+      safetyIntro: {
+        en: 'Lab Safety: Handle glass apparatus carefully, never taste or smell fuel/chemicals, avoid spills, and work under teacher supervision.',
+        kn: 'ಪ್ರಯೋಗಶಾಲಾ ಸುರಕ್ಷತೆ: ಗಾಜಿನ ಉಪಕರಣಗಳನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ಬಳಸಿ, ಇಂಧನ/ರಾಸಾಯನಿಕಗಳನ್ನು ರುಚಿ ನೋಡಬೇಡಿ, ಚೆಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ ಮತ್ತು ಶಿಕ್ಷಕರ ಮೇಲ್ವಿಚಾರಣೆಯಲ್ಲಿ ಮಾಡಿ.'
+      },
+      safetyEnd: {
+        en: 'Lab Safety: Clean all glassware after use. Virtual simulations support learning and do not replace real laboratory safety rules.',
+        kn: 'ಪ್ರಯೋಗಶಾಲಾ ಸುರಕ್ಷತೆ: ಪ್ರಯೋಗದ ನಂತರ ಎಲ್ಲಾ ಗಾಜಿನ ಉಪಕರಣಗಳನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ. ಈ ಸಿಮ್ಯುಲೇಶನ್ ನಿಜವಾದ ಪ್ರಯೋಗಶಾಲಾ ಸುರಕ್ಷತಾ ನಿಯಮಗಳಿಗೆ ಬದಲಿಯಲ್ಲ.'
+      },
+      dragPourHint: {
+        en: 'Tap or drag any bottle ONCE to pour it into the funnel (a poured bottle becomes empty and will not repeat until RESET).',
+        kn: 'ಕೊಳವೆಗೆ ಸುರಿಯಲು ಯಾವುದೇ ಬಾಟಲಿಯನ್ನು ಒಮ್ಮೆ ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ (ಸುರಿದ ಬಾಟಲಿ ಖಾಲಿಯಾಗುತ್ತದೆ; RESET ಒತ್ತುವವರೆಗೆ ಪುನಃ ಸುರಿಯುವುದಿಲ್ಲ).'
+      },
+      alreadyPoured: {
+        en: 'This bottle has already been poured! Click RESET to refill all bottles.',
+        kn: 'ಈ ಬಾಟಲಿಯನ್ನು ಈಗಾಗಲೇ ಸುರಿಯಲಾಗಿದೆ! ಎಲ್ಲಾ ಬಾಟಲಿಗಳನ್ನು ಪುನಃ ತುಂಬಲು RESET ಒತ್ತಿ.'
+      },
+      mixedMsg: {
+        en: 'MIXED! Water & Mango Juice are miscible (both water-based/polar) so they blend into ONE layer and CANNOT be separated by a separating funnel.',
+        kn: 'ಬೆರೆತಿದೆ! ನೀರು ಮತ್ತು ಮಾವಿನ ರಸ ಎರಡೂ ನೀರು-ಆಧಾರಿತ (ಪೋಲಾರ್) ದ್ರವಗಳಾದ್ದರಿಂದ ಒಂದೇ ಪದರವಾಗಿ ಬೆರೆಯುತ್ತವೆ; ಇವನ್ನು ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯಿಂದ ಬೇರ್ಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+      },
+      immiscibleMsg: {
+        en: 'DO NOT MIX! Immiscible layers formed by density—denser bottom layer can be separated easily using the stopcock.',
+        kn: 'ಬೆರೆಯುವುದಿಲ್ಲ! ಸಾಂದ್ರತೆಗೆ ಅನುಗುಣವಾಗಿ ಪ್ರತ್ಯೇಕ ಪದರಗಳು ರೂಪುಗೊಂಡಿವೆ—ಕೆಳಗಿನ ಪದರವನ್ನು ನಿಯಂತ್ರಣ ಕವಾಟದಿಂದ ಸುಲಭವಾಗಿ ಬೇರ್ಪಡಿಸಬಹುದು.'
+      },
+      nonPolarMixMsg: {
+        en: 'Non-polar fuels/oils blend with each other on top, while remaining completely separate from the water layer below!',
+        kn: 'ನಾನ್-ಪೋಲಾರ್ ಎಣ್ಣೆ/ಇಂಧನಗಳು ಮೇಲ್ಭಾಗದಲ್ಲಿ ಪರಸ್ಪರ ಬೆರೆಯುತ್ತವೆ, ಆದರೆ ಕೆಳಗಿನ ನೀರಿನ ಪದರದಿಂದ ಸಂಪೂರ್ಣವಾಗಿ ಪ್ರತ್ಯೇಕವಾಗಿರುತ್ತವೆ!'
+      },
+      stopcockPrompt: {
+        en: 'Touch or drag the stopcock handle to drain the denser bottom layer into the beaker under the funnel.',
+        kn: 'ಹೆಚ್ಚು ಸಾಂದ್ರತೆಯ ಕೆಳಗಿನ ಪದರವನ್ನು ಕೆಳಗಿನ ಬೀಕರ್‌ಗೆ ಹರಿಸಲು ನಿಯಂತ್ರಣ ಕವಾಟವನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.'
+      },
+      waterDoneNote: {
+        en: 'Bottom layer separation complete! Flow stopped at the boundary so the floating upper layer stays inside the funnel.',
+        kn: 'ಕೆಳಗಿನ ಪದರದ ಬೇರ್ಪಡಿಸುವಿಕೆ ಪೂರ್ಣಗೊಂಡಿದೆ! ಮೇಲಿನ ಪದರ ಬೀಕರ್‌ಗೆ ಹೋಗದಂತೆ ಗಡಿಯಲ್ಲಿ ಹರಿವು ನಿಂತಿದೆ.'
+      },
+      stopcockClosedWait: {
+        en: 'Stopcock closed. Touch or drag the handle again to resume draining.',
+        kn: 'ನಿಯಂತ್ರಣ ಕವಾಟ ಮುಚ್ಚಲಾಗಿದೆ. ಮತ್ತೆ ಹರಿಸಲು ಹಿಡಿಯನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.'
+      },
+      mixedDrainWarn: {
+        en: 'Water & Mango Juice mixed into one layer, so both flow out together—they could not be separated!',
+        kn: 'ನೀರು ಮತ್ತು ಮಾವಿನ ರಸ ಒಂದೇ ಪದರವಾಗಿ ಬೆರೆತಿದ್ದರಿಂದ ಎರಡೂ ಒಟ್ಟಿಗೆ ಹೊರಬರುತ್ತಿವೆ—ಇವನ್ನು ಬೇರ್ಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ!'
+      },
+      funnelEmptyHint: {
+        en: 'The funnel is empty. Tap or drag any bottle (or click RESET) to pour liquids first!',
+        kn: 'ಕೊಳವೆ ಖಾಲಿಯಾಗಿದೆ. ಮೊದಲು ದ್ರವಗಳನ್ನು ಸುರಿಯಲು ಯಾವುದೇ ಬಾಟಲಿಯನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ!'
+      },
+      quizStartBtn: { en: 'QUIZ', kn: 'ರಸಪ್ರಶ್ನೆ' },
+      quizHeader: { en: 'Knowledge Check', kn: 'ಜ್ಞಾನ ಪರೀಕ್ಷೆ' },
+      quizQuestionOf: { en: 'Question', kn: 'ಪ್ರಶ್ನೆ' },
+      quizNextBtn: { en: 'Next Question', kn: 'ಮುಂದಿನ ಪ್ರಶ್ನೆ' },
+      quizFinishBtn: { en: 'See Score', kn: 'ಅಂಕಗಳನ್ನು ನೋಡಿ' },
+      quizCorrect: { en: 'Correct!', kn: 'ಸರಿ!' },
+      quizWrong: { en: 'Not quite.', kn: 'ತಪ್ಪಾಗಿದೆ.' },
+      quizScoreTitle: { en: 'Quiz Completed!', kn: 'ರಸಪ್ರಶ್ನೆ ಪೂರ್ಣಗೊಂಡಿದೆ!' },
+      quizScoreDesc: { en: 'Your Score', kn: 'ನಿಮ್ಮ ಅಂಕಗಳು' },
+      quizRetryBtn: { en: 'Retry Quiz', kn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' },
+      quizReplayLabBtn: { en: 'Replay Simulation', kn: 'ಪ್ರಯೋಗವನ್ನು ಪುನಃ ನೋಡಿ' }
+    };
+
+    const LIQUIDS = {
+      mangoBottle: {
+        id: 'mango',
+        kind: 'aqueous',
+        color: 0xf97316,
+        density: '1.04 g/cm³',
+        name: { en: 'Mango Juice', kn: 'ಮಾವಿನ ಹಣ್ಣಿನ ರಸ' },
+        desc: {
+          en: 'Water-based (polar) juice, density ≈ 1.04 g/cm³. Mixes completely with water (miscible), but does not mix with oil, diesel, or petrol.',
+          kn: 'ನೀರು-ಆಧಾರಿತ (ಪೋಲಾರ್) ರಸ, ಸಾಂದ್ರತೆ ≈ 1.04 ಗ್ರಾಂ/ಘನ ಸೆಂ.ಮೀ. ನೀರಿನಲ್ಲಿ ಸಂಪೂರ್ಣವಾಗಿ ಬೆರೆಯುತ್ತದೆ, ಆದರೆ ಎಣ್ಣೆ, ಡೀಸೆಲ್ ಅಥವಾ ಪೆಟ್ರೋಲ್‌ನಲ್ಲಿ ಬೆರೆಯುವುದಿಲ್ಲ.'
+        }
+      },
+      waterBottle: {
+        id: 'water',
+        kind: 'aqueous',
+        color: 0x2ea8f0,
+        density: '1.00 g/cm³',
+        name: { en: 'Water', kn: 'ನೀರು' },
+        desc: {
+          en: 'Polar liquid, density ≈ 1.00 g/cm³. Mixes with mango juice, stays separate below cooking oil, diesel, and petrol.',
+          kn: 'ಪೋಲಾರ್ ದ್ರವ, ಸಾಂದ್ರತೆ ≈ 1.00 ಗ್ರಾಂ/ಘನ ಸೆಂ.ಮೀ. ಮಾವಿನ ರಸದೊಂದಿಗೆ ಬೆರೆಯುತ್ತದೆ; ಎಣ್ಣೆ, ಡೀಸೆಲ್ ಮತ್ತು ಪೆಟ್ರೋಲ್‌ನ ಕೆಳಗೆ ಪ್ರತ್ಯೇಕವಾಗಿ ಉಳಿಯುತ್ತದೆ.'
+        }
+      },
+      oilBottle: {
+        id: 'oil',
+        kind: 'nonpolar',
+        color: 0xf5bd26,
+        density: '0.91 g/cm³',
+        name: { en: 'Cooking Oil', kn: 'ಅಡುಗೆ ಎಣ್ಣೆ' },
+        desc: {
+          en: 'Non-polar liquid, density ≈ 0.91 g/cm³. Does not mix with water or mango juice; floats on top so both separate easily.',
+          kn: 'ನಾನ್-ಪೋಲಾರ್ ದ್ರವ, ಸಾಂದ್ರತೆ ≈ 0.91 ಗ್ರಾಂ/ಘನ ಸೆಂ.ಮೀ. ನೀರು ಅಥವಾ ಮಾವಿನ ರಸದೊಂದಿಗೆ ಬೆರೆಯುವುದಿಲ್ಲ; ಮೇಲೆ ತೇಲುವುದರಿಂದ ಸುಲಭವಾಗಿ ಬೇರ್ಪಡಿಸಬಹುದು.'
+        }
+      },
+      dieselBottle: {
+        id: 'diesel',
+        kind: 'nonpolar',
+        color: 0xb48a28,
+        density: '0.83 g/cm³',
+        name: { en: 'Diesel', kn: 'ಡೀಸೆಲ್' },
+        desc: {
+          en: 'Non-polar fuel, density ≈ 0.83 g/cm³. Immiscible with water; floats above water and can be easily separated using a separating funnel.',
+          kn: 'ನಾನ್-ಪೋಲಾರ್ ಇಂಧನ, ಸಾಂದ್ರತೆ ≈ 0.83 ಗ್ರಾಂ/ಘನ ಸೆಂ.ಮೀ. ನೀರಿನಲ್ಲಿ ಬೆರೆಯುವುದಿಲ್ಲ; ನೀರಿನ ಮೇಲೆ ತೇಲುತ್ತದೆ ಮತ್ತು ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯಿಂದ ಸುಲಭವಾಗಿ ಬೇರ್ಪಡಿಸಬಹುದು.'
+        }
+      },
+      petrolBottle: {
+        id: 'petrol',
+        kind: 'nonpolar',
+        color: 0xf4c27a,
+        density: '0.74 g/cm³',
+        name: { en: 'Petrol', kn: 'ಪೆಟ್ರೋಲ್' },
+        desc: {
+          en: 'Very light non-polar fuel, density ≈ 0.74 g/cm³. Does not mix with water; floats at the top and is easily separated from water.',
+          kn: 'ಅತ್ಯಂತ ಹಗುರ ನಾನ್-ಪೋಲಾರ್ ಇಂಧನ, ಸಾಂದ್ರತೆ ≈ 0.74 ಗ್ರಾಂ/ಘನ ಸೆಂ.ಮೀ. ನೀರಿನಲ್ಲಿ ಬೆರೆಯುವುದಿಲ್ಲ; ಮೇಲ್ಭಾಗದಲ್ಲಿ ತೇಲುತ್ತದೆ ಮತ್ತು ನೀರಿನಿಂದ ಸುಲಭವಾಗಿ ಬೇರ್ಪಡಿಸಬಹುದು.'
+        }
+      }
+    };
+
+    const OBJECT_INFO = {
+      mangoBottle: { name: { en: 'Mango Juice Bottle', kn: 'ಮಾವಿನ ರಸದ ಬಾಟಲಿ' }, desc: LIQUIDS.mangoBottle.desc },
+      waterBottle: { name: { en: 'Water Bottle', kn: 'ನೀರಿನ ಬಾಟಲಿ' }, desc: LIQUIDS.waterBottle.desc },
+      oilBottle: { name: { en: 'Cooking Oil Bottle', kn: 'ಅಡುಗೆ ಎಣ್ಣೆ ಬಾಟಲಿ' }, desc: LIQUIDS.oilBottle.desc },
+      dieselBottle: { name: { en: 'Diesel Bottle', kn: 'ಡೀಸೆಲ್ ಬಾಟಲಿ' }, desc: LIQUIDS.dieselBottle.desc },
+      petrolBottle: { name: { en: 'Petrol Bottle', kn: 'ಪೆಟ್ರೋಲ್ ಬಾಟಲಿ' }, desc: LIQUIDS.petrolBottle.desc },
+      stopper: {
+        name: { en: 'Stopper', kn: 'ಮುಚ್ಚಳ' },
+        desc: { en: 'Top glass lid. Touch or drag up/down to open or close.', kn: 'ಮೇಲ್ಭಾಗದ ಗಾಜಿನ ಮುಚ್ಚಳ. ತೆರೆಯಲು ಅಥವಾ ಮುಚ್ಚಲು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.' }
+      },
+      glassBody: {
+        name: { en: 'Separating Funnel', kn: 'ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆ' },
+        desc: { en: 'Conical glass vessel used to separate immiscible liquids of different densities.', kn: 'ವಿಭಿನ್ನ ಸಾಂದ್ರತೆಯುಳ್ಳ ಬೆರೆಯದ ದ್ರವಗಳನ್ನು ಬೇರ್ಪಡಿಸುವ ಗಾಜಿನ ಉಪಕರಣ.' }
+      },
+      topLayer: {
+        name: { en: 'Upper Layer (Non-polar Oil / Fuel)', kn: 'ಮೇಲಿನ ಪದರ (ಎಣ್ಣೆ / ಇಂಧನ)' },
+        desc: { en: 'Less dense non-polar liquid (Cooking Oil, Diesel, or Petrol) floating above water.', kn: 'ನೀರಿಗಿಂತ ಕಡಿಮೆ ಸಾಂದ್ರತೆ ಹೊಂದಿರುವುದರಿಂದ ಮೇಲೆ ತೇಲುವ ಎಣ್ಣೆ, ಡೀಸೆಲ್ ಅಥವಾ ಪೆಟ್ರೋಲ್ ಪದರ.' }
+      },
+      bottomLayer: {
+        name: { en: 'Lower Layer (Water / Aqueous)', kn: 'ಕೆಳಗಿನ ಪದರ (ನೀರು / ಜಲೀಯ)' },
+        desc: { en: 'Denser polar liquid at the bottom; drains out first when the stopcock opens.', kn: 'ಹೆಚ್ಚು ಸಾಂದ್ರತೆಯ ಕೆಳಗಿನ ಪದರ; ನಿಯಂತ್ರಣ ಕವಾಟ ತೆರೆದಾಗ ಮೊದಲು ಹೊರಬರುತ್ತದೆ.' }
+      },
+      stopcock: {
+        name: { en: 'Stopcock', kn: 'ನಿಯಂತ್ರಣ ಕವಾಟ' },
+        desc: { en: 'Valve controlling liquid flow from the funnel. Touch or drag to open/close.', kn: 'ದ್ರವದ ಹರಿವನ್ನು ನಿಯಂತ್ರಿಸುವ ಕವಾಟ. ತೆರೆಯಲು/ಮುಚ್ಚಲು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.' }
+      },
+      outletTube: {
+        name: { en: 'Outlet Tube', kn: 'ಹೊರಹರಿವಿನ ಕೊಳವೆ' },
+        desc: { en: 'Narrow stem directing the bottom liquid into the beaker below.', kn: 'ಕೆಳಗಿನ ದ್ರವವನ್ನು ಬೀಕರ್‌ಗೆ ಹರಿಸುವ ಕೊಳವೆ.' }
+      },
+      stand: {
+        name: { en: 'Supporting Stand', kn: 'ಆಧಾರ ಸ್ಟ್ಯಾಂಡ್' },
+        desc: { en: 'Heavy metal stand holding the separating funnel upright.', kn: 'ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯನ್ನು ಸ್ಥಿರವಾಗಿ ಹಿಡಿದಿಡುವ ಆಧಾರ ಸ್ಟ್ಯಾಂಡ್.' }
+      },
+      clamp: {
+        name: { en: 'Clamp', kn: 'ಹಿಡಿಕಟ್ಟು' },
+        desc: { en: 'Metal clamp securing the separating funnel to the stand.', kn: 'ಕೊಳವೆಯನ್ನು ಸ್ಟ್ಯಾಂಡ್‌ಗೆ ಭದ್ರವಾಗಿ ಹಿಡಿದಿಡುವ ಹಿಡಿಕಟ್ಟು.' }
+      },
+      beaker1: {
+        name: { en: 'Collection Beaker', kn: 'ಸಂಗ್ರಹಣಾ ಬೀಕರ್' },
+        desc: { en: 'Single graduated beaker placed directly under the separating funnel.', kn: 'ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯ ಕೆಳಗೆ ಇರಿಸಿದ ಅಳತೆ ಗುರುತುಳ್ಳ ಸಂಗ್ರಹಣಾ ಬೀಕರ್.' }
+      }
+    };
+
+    const STEPS = [
+      {
+        id: 1,
+        badge: { en: 'Step 1 of 7 · Multiple Liquids', kn: 'ಹಂತ 1 / 7 · ವಿವಿಧ ದ್ರವಗಳು' },
+        title: { en: 'Explore 5 Liquids: Which Mix and Which Separate?', kn: '5 ದ್ರವಗಳನ್ನು ಗಮನಿಸಿ: ಯಾವುವು ಬೆರೆಯುತ್ತವೆ ಮತ್ತು ಯಾವುವು ಬೇರ್ಪಡುತ್ತವೆ?' },
+        desc: {
+          en: 'On the bench we have Mango Juice, Water, Cooking Oil, Diesel, and Petrol, plus one Separating Funnel and one Beaker underneath. Touch or drag any bottle once to pour it!',
+          kn: 'ಮೇಜಿನ ಮೇಲೆ ಮಾವಿನ ರಸ, ನೀರು, ಅಡುಗೆ ಎಣ್ಣೆ, ಡೀಸೆಲ್ ಮತ್ತು ಪೆಟ್ರೋಲ್ ಬಾಟಲಿಗಳು, ಒಂದು ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆ ಮತ್ತು ಕೆಳಗೆ ಒಂದು ಬೀಕರ್ ಇವೆ. ಸುರಿಯಲು ಯಾವುದೇ ಬಾಟಲಿಯನ್ನು ಒಮ್ಮೆ ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ!'
+        },
+        showSafety: 'intro',
+        showDensity: true
+      },
+      {
+        id: 2,
+        badge: { en: 'Step 2 of 7 · Miscible Liquids (Mix)', kn: 'ಹಂತ 2 / 7 · ಬೆರೆಯುವ ದ್ರವಗಳು' },
+        title: { en: 'Water + Mango Juice: They Mix Completely!', kn: 'ನೀರು + ಮಾವಿನ ರಸ: ಸಂಪೂರ್ಣವಾಗಿ ಬೆರೆಯುತ್ತವೆ!' },
+        desc: {
+          en: 'Watch Water and Mango Juice pour into the funnel. Because both are polar (water-based), their molecules attract each other and mix into ONE uniform layer—a separating funnel cannot separate them.',
+          kn: 'ನೀರು ಮತ್ತು ಮಾವಿನ ರಸವನ್ನು ಕೊಳವೆಗೆ ಸುರಿಯುವುದನ್ನು ನೋಡಿ. ಎರಡೂ ಪೋಲಾರ್ (ನೀರು-ಆಧಾರಿತ) ದ್ರವಗಳಾದ್ದರಿಂದ ಒಂದೇ ಪದರವಾಗಿ ಬೆರೆಯುತ್ತವೆ—ಇವನ್ನು ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯಿಂದ ಬೇರ್ಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+        }
+      },
+      {
+        id: 3,
+        badge: { en: 'Step 3 of 7 · Immiscible Liquids (Do Not Mix)', kn: 'ಹಂತ 3 / 7 · ಬೆರೆಯದ ದ್ರವಗಳು' },
+        title: { en: 'Water + Cooking Oil / Petrol / Diesel: Separate Layers!', kn: 'ನೀರು + ಅಡುಗೆ ಎಣ್ಣೆ / ಪೆಟ್ರೋಲ್ / ಡೀಸೆಲ್: ಪ್ರತ್ಯೇಕ ಪದರಗಳು!' },
+        desc: {
+          en: 'Now watch Water (1.00 g/cm³) and Cooking Oil (0.91 g/cm³) or Petrol (0.74 g/cm³). They do NOT mix! Denser water settles at the bottom while lighter oil/fuel floats on top.',
+          kn: 'ಈಗ ನೀರು (1.00) ಮತ್ತು ಅಡುಗೆ ಎಣ್ಣೆ (0.91) ಅಥವಾ ಪೆಟ್ರೋಲ್ (0.74) ಗಮನಿಸಿ. ಇವು ಬೆರೆಯುವುದಿಲ್ಲ! ಹೆಚ್ಚು ಸಾಂದ್ರತೆಯ ನೀರು ಕೆಳಗೆ ಮತ್ತು ಹಗುರ ಎಣ್ಣೆ/ಇಂಧನ ಮೇಲೆ ತೇಲುತ್ತದೆ.'
+        },
+        showDensity: true
+      },
+      {
+        id: 4,
+        badge: { en: 'Step 4 of 7 · Funnel Parts', kn: 'ಹಂತ 4 / 7 · ಉಪಕರಣದ ಭಾಗಗಳು' },
+        title: { en: 'Parts of a Separating Funnel', kn: 'ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯ ಭಾಗಗಳು' },
+        desc: {
+          en: 'Observe each part: Stopper, Glass body, Upper non-polar layer, Lower water layer, Stopcock, Outlet tube, Stand, Clamp, and Beaker.',
+          kn: 'ಪ್ರತಿಯೊಂದು ಭಾಗವನ್ನು ಗಮನಿಸಿ: ಮುಚ್ಚಳ, ಗಾಜಿನ ಭಾಗ, ಮೇಲಿನ ಪದರ, ಕೆಳಗಿನ ನೀರಿನ ಪದರ, ನಿಯಂತ್ರಣ ಕವಾಟ, ಹೊರಹರಿವಿನ ಕೊಳವೆ, ಆಧಾರ ಸ್ಟ್ಯಾಂಡ್, ಹಿಡಿಕಟ್ಟು ಮತ್ತು ಬೀಕರ್.'
+        }
+      },
+      {
+        id: 5,
+        badge: { en: 'Step 5 of 7 · Easy Separation', kn: 'ಹಂತ 5 / 7 · ಸುಲಭ ಬೇರ್ಪಡಿಸುವಿಕೆ' },
+        title: { en: 'Separating Immiscible Liquids with the Stopcock', kn: 'ನಿಯಂತ್ರಣ ಕವಾಟದಿಂದ ಬೆರೆಯದ ದ್ರವಗಳನ್ನು ಬೇರ್ಪಡಿಸುವುದು' },
+        desc: {
+          en: 'Touch or drag the stopcock handle to open it. Because water and oil/petrol/diesel do NOT mix, the denser bottom water drains easily into the beaker first while the floating layer stays above!',
+          kn: 'ಕವಾಟದ ಹಿಡಿಯನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆದು ತೆರೆಯಿರಿ. ನೀರು ಮತ್ತು ಎಣ್ಣೆ/ಪೆಟ್ರೋಲ್/ಡೀಸೆಲ್ ಬೆರೆಯದ ಕಾರಣ, ಕೆಳಗಿನ ನೀರು ಮೊದಲು ಬೀಕರ್‌ಗೆ ಹರಿಯುತ್ತದೆ ಮತ್ತು ಮೇಲಿನ ಪದರ ಕೊಳವೆಯಲ್ಲೇ ಉಳಿಯುತ್ತದೆ!'
+        }
+      },
+      {
+        id: 6,
+        badge: { en: 'Step 6 of 7 · Try Any Mixture Yourself!', kn: 'ಹಂತ 6 / 7 · ನೀವೇ ಪರೀಕ್ಷಿಸಿ!' },
+        title: { en: 'Interactive Lab: Test Petrol, Diesel, Oil, Water & Mango Juice', kn: 'ನೇರ ಪ್ರಯೋಗ: ಪೆಟ್ರೋಲ್, ಡೀಸೆಲ್, ಎಣ್ಣೆ, ನೀರು ಮತ್ತು ಮಾವಿನ ರಸ ಪರೀಕ್ಷಿಸಿ' },
+        desc: {
+          en: 'Bottles are full and ready! Touch or drag any bottles you want (each bottle pours once). Open the stopcock to separate immiscible layers, and press RESET anytime to try another combination!',
+          kn: 'ಎಲ್ಲಾ ಬಾಟಲಿಗಳು ತುಂಬಿವೆ! ನಿಮಗೆ ಬೇಕಾದ ಬಾಟಲಿಗಳನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ (ಪ್ರತಿ ಬಾಟಲಿ ಒಮ್ಮೆ ಮಾತ್ರ ಸುರಿಯುತ್ತದೆ). ಬೇರ್ಪಡಿಸಲು ಕವಾಟ ತೆರೆಯಿರಿ ಮತ್ತು ಮತ್ತೆ ಪರೀಕ್ಷಿಸಲು RESET ಒತ್ತಿ!'
+        },
+        showDensity: true
+      },
+      {
+        id: 7,
+        badge: { en: 'Step 7 of 7 · Why Do Some Mix & Some Not Mix?', kn: 'ಹಂತ 7 / 7 · ಏಕೆ ಕೆಲವು ಬೆರೆಯುತ್ತವೆ ಮತ್ತು ಕೆಲವು ಬೆರೆಯುವುದಿಲ್ಲ?' },
+        title: { en: 'Why Do Some Liquids Mix While Others Do Not?', kn: 'ಕೆಲವು ದ್ರವಗಳು ಏಕೆ ಬೆರೆಯುತ್ತವೆ ಮತ್ತು ಕೆಲವು ಏಕೆ ಬೆರೆಯುವುದಿಲ್ಲ?' },
+        desc: {
+          en: '• "Like dissolves like": Water and Mango Juice are both POLAR (water-based), so their molecules attract and MIX uniformly (miscible).\n• Cooking Oil, Diesel, and Petrol are NON-POLAR; water molecules attract each other more strongly, pushing oil/fuel out so they DO NOT MIX (immiscible) and float by density—making them easy to separate with a separating funnel!',
+          kn: '• "ಸಮಾನ ಸ್ವಭಾವದ ದ್ರವಗಳು ಬೆರೆಯುತ್ತವೆ": ನೀರು ಮತ್ತು ಮಾವಿನ ರಸ ಎರಡೂ ಪೋಲಾರ್ (ನೀರು-ಆಧಾರಿತ) ಆಗಿರುವುದರಿಂದ ಅವುಗಳ ಅಣುಗಳು ಆಕರ್ಷಿಸಿ ಒಟ್ಟಿಗೆ ಬೆರೆಯುತ್ತವೆ.\n• ಅಡುಗೆ ಎಣ್ಣೆ, ಡೀಸೆಲ್ ಮತ್ತು ಪೆಟ್ರೋಲ್ ನಾನ್-ಪೋಲಾರ್ ಆಗಿವೆ; ನೀರಿನ ಅಣುಗಳು ಪರಸ್ಪರ ಬಲವಾಗಿ ಆಕರ್ಷಿಸುವುದರಿಂದ ಅವು ನೀರಿನಲ್ಲಿ ಬೆರೆಯುವುದಿಲ್ಲ ಮತ್ತು ಸಾಂದ್ರತೆಯ ಆಧಾರದಲ್ಲಿ ಮೇಲೆ ತೇಲುತ್ತವೆ—ಆದ್ದರಿಂದ ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯಿಂದ ಸುಲಭವಾಗಿ ಬೇರ್ಪಡಿಸಬಹುದು!'
+        },
+        showSafety: 'end'
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: {
+          en: '1. Why do Water and Mango Juice mix completely with each other?',
+          kn: '1. ನೀರು ಮತ್ತು ಮಾವಿನ ಹಣ್ಣಿನ ರಸ ಪರಸ್ಪರ ಸಂಪೂರ್ಣವಾಗಿ ಏಕೆ ಬೆರೆಯುತ್ತವೆ?'
+        },
+        options: [
+          { en: 'Both are polar (water-based) liquids whose molecules attract each other', kn: 'ಎರಡೂ ಪೋಲಾರ್ (ನೀರು-ಆಧಾರಿತ) ದ್ರವಗಳಾಗಿದ್ದು ಅವುಗಳ ಅಣುಗಳು ಪರಸ್ಪರ ಆಕರ್ಷಿಸುತ್ತವೆ' },
+          { en: 'Mango juice is lighter than petrol', kn: 'ಮಾವಿನ ರಸ ಪೆಟ್ರೋಲ್‌ಗಿಂತ ಹಗುರವಾಗಿದೆ' },
+          { en: 'Oil helps them dissolve', kn: 'ಎಣ್ಣೆ ಅವುಗಳನ್ನು ಕರಗಿಸುತ್ತದೆ' },
+          { en: 'They have opposite colours', kn: 'ಅವು ವಿಭಿನ್ನ ಬಣ್ಣ ಹೊಂದಿವೆ' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Both water and mango juice are polar/water-based, so following "like dissolves like" they are miscible and form one layer.',
+          kn: 'ನೀರು ಮತ್ತು ಮಾವಿನ ರಸ ಎರಡೂ ಪೋಲಾರ್ ದ್ರವಗಳಾದ್ದರಿಂದ "ಸಮಾನ ಸ್ವಭಾವದವು ಬೆರೆಯುತ್ತವೆ" ಎಂಬ ನಿಯಮದಂತೆ ಒಂದೇ ಪದರವಾಗುತ್ತವೆ.'
+        }
+      },
+      {
+        q: {
+          en: '2. Why do Petrol, Diesel, and Cooking Oil NOT mix with Water?',
+          kn: '2. ಪೆಟ್ರೋಲ್, ಡೀಸೆಲ್ ಮತ್ತು ಅಡುಗೆ ಎಣ್ಣೆ ನೀರಿನೊಂದಿಗೆ ಏಕೆ ಬೆರೆಯುವುದಿಲ್ಲ?'
+        },
+        options: [
+          { en: 'Because they are non-polar liquids while water is polar', kn: 'ಏಕೆಂದರೆ ಅವು ನಾನ್-ಪೋಲಾರ್ ದ್ರವಗಳಾಗಿದ್ದು ನೀರು ಪೋಲಾರ್ ದ್ರವವಾಗಿದೆ' },
+          { en: 'Because they are solids at room temperature', kn: 'ಏಕೆಂದರೆ ಅವು ಕೋಣೆಯ ಉಷ್ಣಾಂಶದಲ್ಲಿ ಘನ ಪದಾರ್ಥಗಳಾಗಿವೆ' },
+          { en: 'Because water evaporates immediately', kn: 'ಏಕೆಂದರೆ ನೀರು ತಕ್ಷಣ ಆವಿಯಾಗುತ್ತದೆ' },
+          { en: 'Because glass repels oil', kn: 'ಏಕೆಂದರೆ ಗಾಜು ಎಣ್ಣೆಯನ್ನು ದೂರ ತಳ್ಳುತ್ತದೆ' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Water is polar and its molecules bond strongly with one another, excluding non-polar oils and fuels like petrol and diesel.',
+          kn: 'ನೀರು ಪೋಲಾರ್ ಆಗಿರುವುದರಿಂದ ಅದರ ಅಣುಗಳು ಪರಸ್ಪರ ಬಲವಾಗಿ ಬಂಧಿತವಾಗಿರುತ್ತವೆ ಮತ್ತು ನಾನ್-ಪೋಲಾರ್ ಎಣ್ಣೆ/ಇಂಧನಗಳನ್ನು ಬೆರೆಯಲು ಬಿಡುವುದಿಲ್ಲ.'
+        }
+      },
+      {
+        q: {
+          en: '3. Which pair CANNOT be separated easily using a separating funnel?',
+          kn: '3. ಕೆಳಗಿನ ಯಾವ ಜೋಡಿಯನ್ನು ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯಿಂದ ಸುಲಭವಾಗಿ ಬೇರ್ಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ?'
+        },
+        options: [
+          { en: 'Water and Mango Juice', kn: 'ನೀರು ಮತ್ತು ಮಾವಿನ ಹಣ್ಣಿನ ರಸ' },
+          { en: 'Water and Cooking Oil', kn: 'ನೀರು ಮತ್ತು ಅಡುಗೆ ಎಣ್ಣೆ' },
+          { en: 'Water and Petrol', kn: 'ನೀರು ಮತ್ತು ಪೆಟ್ರೋಲ್' },
+          { en: 'Water and Diesel', kn: 'ನೀರು ಮತ್ತು ಡೀಸೆಲ್' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Water and mango juice are miscible (they mix into one uniform layer), whereas oil, petrol, and diesel do not mix with water.',
+          kn: 'ನೀರು ಮತ್ತು ಮಾವಿನ ರಸ ಬೆರೆಯುವ ದ್ರವಗಳಾಗಿವೆ; ಆದರೆ ಎಣ್ಣೆ, ಪೆಟ್ರೋಲ್ ಮತ್ತು ಡೀಸೆಲ್ ನೀರಿನಲ್ಲಿ ಬೆರೆಯುವುದಿಲ್ಲ.'
+        }
+      },
+      {
+        q: {
+          en: '4. When Petrol (0.74 g/cm³) and Water (1.00 g/cm³) are in a separating funnel, which layer is on top?',
+          kn: '4. ಪೆಟ್ರೋಲ್ (0.74) ಮತ್ತು ನೀರು (1.00) ಬೇರ್ಪಡಿಸುವ ಕೊಳವೆಯಲ್ಲಿದ್ದಾಗ ಯಾವ ಪದರ ಮೇಲಿರುತ್ತದೆ?'
+        },
+        options: [
+          { en: 'Petrol, because it is less dense than water', kn: 'ಪೆಟ್ರೋಲ್, ಏಕೆಂದರೆ ಅದು ನೀರಿಗಿಂತ ಕಡಿಮೆ ಸಾಂದ್ರತೆ ಹೊಂದಿದೆ' },
+          { en: 'Water, because it is blue', kn: 'ನೀರು, ಏಕೆಂದರೆ ಅದು ನೀಲಿ ಬಣ್ಣದ್ದಾಗಿದೆ' },
+          { en: 'They mix into a green layer', kn: 'ಅವು ಹಸಿರು ಪದರವಾಗಿ ಬೆರೆಯುತ್ತವೆ' },
+          { en: 'Neither stays inside', kn: 'ಯಾವುದೂ ಒಳಗೆ ಉಳಿಯುವುದಿಲ್ಲ' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Petrol has a much lower density (0.74 g/cm³) than water (1.00 g/cm³), so it floats on top.',
+          kn: 'ಪೆಟ್ರೋಲ್ ಸಾಂದ್ರತೆ (0.74) ನೀರಿಗಿಂತ (1.00) ತುಂಬಾ ಕಡಿಮೆ ಇರುವುದರಿಂದ ಅದು ಮೇಲೆ ತೇಲುತ್ತದೆ.'
+        }
+      },
+      {
+        q: {
+          en: '5. When Diesel and Water are separated using the separating funnel, which liquid comes out of the stopcock first?',
+          kn: '5. ಡೀಸೆಲ್ ಮತ್ತು ನೀರನ್ನು ಬೇರ್ಪಡಿಸುವಾಗ ನಿಯಂತ್ರಣ ಕವಾಟದಿಂದ ಯಾವ ದ್ರವವು ಮೊದಲು ಹೊರಬರುತ್ತದೆ?'
+        },
+        options: [
+          { en: 'Water (bottom denser layer)', kn: 'ನೀರು (ಕೆಳಗಿನ ಹೆಚ್ಚು ಸಾಂದ್ರತೆಯ ಪದರ)' },
+          { en: 'Diesel (top lighter layer)', kn: 'ಡೀಸೆಲ್ (ಮೇಲಿನ ಹಗುರ ಪದರ)' },
+          { en: 'Both come out together', kn: 'ಎರಡೂ ಒಟ್ಟಿಗೆ ಹೊರಬರುತ್ತವೆ' },
+          { en: 'None of them', kn: 'ಯಾವುದೂ ಇಲ್ಲ' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Water (1.00 g/cm³) is denser than diesel (0.83 g/cm³), so it stays at the bottom and drains out first.',
+          kn: 'ನೀರು (1.00) ಡೀಸೆಲ್‌ಗಿಂತ (0.83) ಹೆಚ್ಚು ಸಾಂದ್ರತೆಯಿರುವುದರಿಂದ ಕೆಳಗೆ ಇರುತ್ತದೆ ಮತ್ತು ಮೊದಲು ಹೊರಬರುತ್ತದೆ.'
+        }
+      },
+      {
+        q: {
+          en: '6. Among Petrol (0.74), Diesel (0.83), Cooking Oil (0.91), and Water (1.00), which is the LEAST dense?',
+          kn: '6. ಪೆಟ್ರೋಲ್ (0.74), ಡೀಸೆಲ್ (0.83), ಅಡುಗೆ ಎಣ್ಣೆ (0.91), ಮತ್ತು ನೀರು (1.00) ಇವುಗಳಲ್ಲಿ ಅತ್ಯಂತ ಕಡಿಮೆ ಸಾಂದ್ರತೆ ಯಾವುದಕ್ಕಿದೆ?'
+        },
+        options: [
+          { en: 'Petrol', kn: 'ಪೆಟ್ರೋಲ್' },
+          { en: 'Diesel', kn: 'ಡೀಸೆಲ್' },
+          { en: 'Cooking Oil', kn: 'ಅಡುಗೆ ಎಣ್ಣೆ' },
+          { en: 'Water', kn: 'ನೀರು' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Petrol has the lowest density (0.74 g/cm³), so it floats above diesel, cooking oil, and water.',
+          kn: 'ಪೆಟ್ರೋಲ್ ಅತ್ಯಂತ ಕಡಿಮೆ ಸಾಂದ್ರತೆ (0.74 ಗ್ರಾಂ/ಘನ ಸೆಂ.ಮೀ) ಹೊಂದಿದ್ದು ಉಳಿದವುಗಳಿಗಿಂತ ಹಗುರವಾಗಿದೆ.'
+        }
+      },
+      {
+        q: {
+          en: '7. What is the role of the stopcock in separating immiscible liquids?',
+          kn: '7. ಬೆರೆಯದ ದ್ರವಗಳನ್ನು ಬೇರ್ಪಡಿಸುವಲ್ಲಿ ನಿಯಂತ್ರಣ ಕವಾಟದ ಪಾತ್ರವೇನು?'
+        },
+        options: [
+          { en: 'To open and stop flow right when the boundary reaches the outlet', kn: 'ಪದರಗಳ ಗಡಿ ತಲುಪಿದಾಗ ಹರಿವನ್ನು ತೆರೆಯಲು ಮತ್ತು ನಿಖರವಾಗಿ ನಿಲ್ಲಿಸಲು' },
+          { en: 'To stir the liquids together', kn: 'ದ್ರವಗಳನ್ನು ಒಟ್ಟಿಗೆ ಕಲಕಲು' },
+          { en: 'To boil the water', kn: 'ನೀರನ್ನು ಕುದಿಸಲು' },
+          { en: 'To change liquid polarity', kn: 'ದ್ರವದ ಪೋಲಾರಿಟಿ ಬದಲಾಯಿಸಲು' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Closing the stopcock at the boundary traps the upper lighter liquid inside while collecting the lower liquid cleanly.',
+          kn: 'ಗಡಿಯಲ್ಲಿ ಕವಾಟವನ್ನು ಮುಚ್ಚುವುದರಿಂದ ಮೇಲಿನ ಹಗುರ ದ್ರವ ಕೊಳವೆಯಲ್ಲೇ ಉಳಿದು ಕೆಳಗಿನ ದ್ರವ ಶುದ್ಧವಾಗಿ ಸಂಗ್ರಹವಾಗುತ್ತದೆ.'
+        }
+      },
+      {
+        q: {
+          en: '8. Why can immiscible liquids like Cooking Oil and Water be separated so easily?',
+          kn: '8. ಅಡುಗೆ ಎಣ್ಣೆ ಮತ್ತು ನೀರಿನಂತಹ ಬೆರೆಯದ ದ್ರವಗಳನ್ನು ಏಕೆ ಸುಲಭವಾಗಿ ಬೇರ್ಪಡಿಸಬಹುದು?'
+        },
+        options: [
+          { en: 'They do not mix and form two distinct layers based on density', kn: 'ಅವು ಬೆರೆಯುವುದಿಲ್ಲ ಮತ್ತು ಸಾಂದ್ರತೆಯ ಆಧಾರದ ಮೇಲೆ ಎರಡು ಪ್ರತ್ಯೇಕ ಪದರಗಳಾಗುತ್ತವೆ' },
+          { en: 'They turn into solids', kn: 'ಅವು ಘನ ಪದಾರ್ಥಗಳಾಗಿ ಬದಲಾಗುತ್ತವೆ' },
+          { en: 'They have the same density', kn: 'ಅವು ಒಂದೇ ಸಾಂದ್ರತೆಯನ್ನು ಹೊಂದಿವೆ' },
+          { en: 'They react chemically', kn: 'ಅವು ರಾಸಾಯನಿಕವಾಗಿ ವರ್ತಿಸುತ್ತವೆ' }
+        ],
+        correct: 0,
+        explain: {
+          en: 'Immiscibility creates a sharp boundary between layers, and density differences keep the denser liquid at the bottom.',
+          kn: 'ಬೆರೆಯದ ಗುಣವು ಸ್ಪಷ್ಟ ಗಡಿಯನ್ನು ನಿರ್ಮಿಸುತ್ತದೆ ಮತ್ತು ಸಾಂದ್ರತೆಯ ವ್ಯತ್ಯಾಸವು ಭಾರವಾದ ದ್ರವವನ್ನು ಕೆಳಗೆ ಇರಿಸುತ್ತದೆ.'
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. SCENE, CAMERA, RENDERER & STUDIO LAB ENVIRONMENT
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    let renderer, scene, camera, controls;
+
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      document.getElementById('webgl-error').style.display = 'flex';
+      throw e;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.insertBefore(renderer.domElement, container.firstChild);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbe6ef);
+    scene.fog = new THREE.Fog(0xdbe6ef, 12, 26);
+
+    camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 50);
+
+    function createLabEnvironmentMap() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0xcbd8e6);
+
+      const panelMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const warmPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff7e6 });
+      const skyWinMat = new THREE.MeshBasicMaterial({ color: 0xe6f4ff });
+      const darkFloorMat = new THREE.MeshBasicMaterial({ color: 0x26323e });
+
+      const ceil1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 3), panelMat);
+      ceil1.position.set(0, 8, 2);
+      ceil1.rotation.x = Math.PI / 2;
+      envScene.add(ceil1);
+
+      const ceil2 = new THREE.Mesh(new THREE.PlaneGeometry(14, 3), warmPanelMat);
+      ceil2.position.set(0, 8, -3);
+      ceil2.rotation.x = Math.PI / 2;
+      envScene.add(ceil2);
+
+      const winLeft = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), skyWinMat);
+      winLeft.position.set(-9, 3.5, 0);
+      winLeft.rotation.y = Math.PI / 2;
+      envScene.add(winLeft);
+
+      const winRight = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), panelMat);
+      winRight.position.set(9, 3.5, 1);
+      winRight.rotation.y = -Math.PI / 2;
+      envScene.add(winRight);
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), darkFloorMat);
+      floor.position.set(0, -4, 0);
+      floor.rotation.x = -Math.PI / 2;
+      envScene.add(floor);
+
+      const rt = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    scene.environment = createLabEnvironmentMap();
+
+    // =========================================================================
+    // 3. LIGHTING SETUP
+    // =========================================================================
+    scene.add(new THREE.HemisphereLight(0xf8fbff, 0x3b4856, 0.88));
+
+    const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.85);
+    keyLight.position.set(4.5, 7.8, 5.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    keyLight.shadow.camera.left = -5.5;
+    keyLight.shadow.camera.right = 5.5;
+    keyLight.shadow.camera.top = 5.5;
+    keyLight.shadow.camera.bottom = -2.2;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.75);
+    rimLight.position.set(-5.0, 4.5, -4.0);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 4. LABORATORY TABLE & BACKDROP
+    // =========================================================================
+    function createBenchTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#242c36';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 4000; i++) {
+        const v = 32 + Math.floor(Math.random() * 24);
+        ctx.fillStyle = `rgb(${v}, ${v + 6}, ${v + 12})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 1.6, 1.6);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createTileWallTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e7eff5';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#cbd8e2';
+      ctx.lineWidth = 3;
+      for (let x = 0; x <= 512; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+      }
+      for (let y = 0; y <= 512; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const benchTop = new THREE.Mesh(
+      new THREE.BoxGeometry(10.8, 0.24, 4.6),
+      new THREE.MeshStandardMaterial({ map: createBenchTexture(), roughness: 0.42, metalness: 0.08 })
+    );
+    benchTop.position.set(0.35, -0.12, 0.25);
+    benchTop.receiveShadow = true;
+    scene.add(benchTop);
+
+    const apron = new THREE.Mesh(
+      new THREE.BoxGeometry(10.5, 2.2, 4.3),
+      new THREE.MeshStandardMaterial({ color: 0x7b5638, roughness: 0.65 })
+    );
+    apron.position.set(0.35, -1.34, 0.25);
+    scene.add(apron);
+
+    const backWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 10),
+      new THREE.MeshStandardMaterial({ map: createTileWallTexture(), roughness: 0.78 })
+    );
+    backWall.position.set(0, 3.6, -2.2);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    // =========================================================================
+    // SHARED MATERIALS & INTERACTABLES REGISTRY
+    // =========================================================================
+    const glassMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0xf4fbff,
+      transmission: 0.96,
+      opacity: 1,
+      transparent: true,
+      roughness: 0.05,
+      metalness: 0.0,
+      ior: 1.5,
+      thickness: 0.18,
+      reflectivity: 0.85,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.25,
+      depthWrite: false
+    });
+
+    const frostedGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xeaf3f8,
+      transmission: 0.55,
+      opacity: 0.92,
+      transparent: true,
+      roughness: 0.48,
+      ior: 1.48,
+      thickness: 0.2
+    });
+
+    function makeLiquidMaterial(hex, opacity = 0.89) {
+      return new THREE.MeshPhysicalMaterial({
+        color: hex,
+        transmission: 0.68,
+        transparent: true,
+        opacity,
+        roughness: 0.08,
+        ior: 1.4,
+        thickness: 0.6,
+        side: THREE.DoubleSide
+      });
+    }
+
+    const bottomLayerMat = makeLiquidMaterial(0x2ea8f0, 0.89);
+    const topLayerMat = makeLiquidMaterial(0xf5bd26, 0.88);
+    const standDarkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.68 });
+    const chromeMetalMat = new THREE.MeshStandardMaterial({ color: 0xd1d9e0, roughness: 0.2, metalness: 0.92 });
+    const ptfeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.05 });
+    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85, metalness: 0.05 });
+
+    const interactables = [];
+    const objectRootMap = new Map();
+
+    function registerInteractable(root, key) {
+      root.userData.interactKey = key;
+      root.traverse(c => {
+        if (c.isMesh) c.userData.interactKey = key;
+      });
+      interactables.push(root);
+      objectRootMap.set(key, root);
+    }
+
+    // =========================================================================
+    // 5. SEPARATING FUNNEL & SUPPORTING STAND (CENTER)
+    // =========================================================================
+    const standGroup = new THREE.Group();
+    scene.add(standGroup);
+
+    const rearBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.09, 0.62), standDarkMetalMat);
+    rearBase.position.set(0, 0.045, -0.78);
+    rearBase.castShadow = true;
+    rearBase.receiveShadow = true;
+    standGroup.add(rearBase);
+
+    const leftFoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.76), standDarkMetalMat);
+    leftFoot.position.set(-0.59, 0.035, -0.14);
+    leftFoot.castShadow = true;
+    leftFoot.receiveShadow = true;
+    standGroup.add(leftFoot);
+
+    const rightFoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.76), standDarkMetalMat);
+    rightFoot.position.set(0.59, 0.035, -0.14);
+    rightFoot.castShadow = true;
+    rightFoot.receiveShadow = true;
+    standGroup.add(rightFoot);
+
+    const standRod = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 4.45, 24), chromeMetalMat);
+    standRod.position.set(0, 2.24, -0.76);
+    standRod.castShadow = true;
+    standGroup.add(standRod);
+    registerInteractable(standGroup, 'stand');
+
+    const clampGroup = new THREE.Group();
+    scene.add(clampGroup);
+
+    const bosshead = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.18), standDarkMetalMat);
+    bosshead.position.set(0, 2.86, -0.76);
+    bosshead.castShadow = true;
+    clampGroup.add(bosshead);
+
+    const clampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.42, 16), chromeMetalMat);
+    clampArm.rotation.x = Math.PI / 2;
+    clampArm.position.set(0, 2.86, -0.55);
+    clampArm.castShadow = true;
+    clampGroup.add(clampArm);
+
+    const clampRing = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.032, 14, 42, Math.PI * 1.65), standDarkMetalMat);
+    clampRing.rotation.x = Math.PI / 2;
+    clampRing.rotation.z = Math.PI * 0.68;
+    clampRing.position.set(0, 2.86, 0);
+    clampRing.castShadow = true;
+    clampGroup.add(clampRing);
+
+    const clampSleeve = new THREE.Mesh(new THREE.TorusGeometry(0.625, 0.02, 10, 36, Math.PI * 1.55), rubberMat);
+    clampSleeve.rotation.x = Math.PI / 2;
+    clampSleeve.rotation.z = Math.PI * 0.72;
+    clampSleeve.position.set(0, 2.86, 0);
+    clampGroup.add(clampSleeve);
+    registerInteractable(clampGroup, 'clamp');
+
+    function getFunnelOuterRadius(y) {
+      if (y < 1.00) return 0.048;
+      if (y < 1.48) return 0.052 + (y - 1.00) * 0.03;
+      if (y < 1.66) return 0.095;
+      if (y <= 3.16) {
+        const u = (y - 1.66) / (3.16 - 1.66);
+        return 0.095 + Math.pow(u, 0.88) * 0.695;
+      }
+      if (y <= 3.64) {
+        const u = (y - 3.16) / (3.64 - 3.16);
+        const s = 0.5 - 0.5 * Math.cos(u * Math.PI);
+        return 0.79 - s * (0.79 - 0.165);
+      }
+      if (y <= 3.92) {
+        const u = (y - 3.64) / (3.92 - 3.64);
+        return 0.165 + Math.pow(u, 3) * 0.045;
+      }
+      return 0.21;
+    }
+
+    function getFunnelInnerRadius(y) {
+      return Math.max(0.03, getFunnelOuterRadius(y) - 0.032);
+    }
+
+    const funnelPivot = new THREE.Group();
+    funnelPivot.position.set(0, 2.86, 0);
+    scene.add(funnelPivot);
+
+    const funnelLocal = new THREE.Group();
+    funnelLocal.position.set(0, -2.86, 0);
+    funnelPivot.add(funnelLocal);
+
+    const bodyPts = [];
+    for (let i = 0; i <= 48; i++) {
+      const y = 1.48 + (i / 48) * (3.92 - 1.48);
+      bodyPts.push(new THREE.Vector2(getFunnelOuterRadius(y), y));
+    }
+    const funnelBodyMesh = new THREE.Mesh(new THREE.LatheGeometry(bodyPts, 48), glassMaterial);
+    funnelBodyMesh.castShadow = true;
+    funnelBodyMesh.renderOrder = 4;
+    funnelLocal.add(funnelBodyMesh);
+    registerInteractable(funnelBodyMesh, 'glassBody');
+
+    const outletPts = [
+      new THREE.Vector2(0.036, 0.98),
+      new THREE.Vector2(0.052, 1.04),
+      new THREE.Vector2(0.056, 1.48)
+    ];
+    const outletMesh = new THREE.Mesh(new THREE.LatheGeometry(outletPts, 28), glassMaterial);
+    outletMesh.castShadow = true;
+    outletMesh.renderOrder = 4;
+    funnelLocal.add(outletMesh);
+    registerInteractable(outletMesh, 'outletTube');
+
+    // Stopcock
+    const stopcockGroup = new THREE.Group();
+    stopcockGroup.position.set(0, 1.54, 0);
+    funnelLocal.add(stopcockGroup);
+
+    const barrelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.32, 24), frostedGlassMat);
+    barrelMesh.rotation.z = Math.PI / 2;
+    barrelMesh.castShadow = true;
+    stopcockGroup.add(barrelMesh);
+
+    const collarNut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }));
+    collarNut.rotation.z = Math.PI / 2;
+    collarNut.position.x = -0.17;
+    stopcockGroup.add(collarNut);
+
+    const valveHandlePivot = new THREE.Group();
+    valveHandlePivot.position.set(0.18, 0, 0);
+    stopcockGroup.add(valveHandlePivot);
+
+    const plugStem = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.085, 0.14, 20), ptfeMat);
+    plugStem.rotation.z = Math.PI / 2;
+    plugStem.position.x = -0.04;
+    valveHandlePivot.add(plugStem);
+
+    const handleWing = new THREE.Mesh(
+      new THREE.BoxGeometry(0.065, 0.07, 0.44),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.1 })
+    );
+    handleWing.position.set(0.05, 0, 0);
+    handleWing.castShadow = true;
+    valveHandlePivot.add(handleWing);
+
+    const stopcockHit = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    stopcockHit.position.set(0.14, 0, 0);
+    stopcockGroup.add(stopcockHit);
+    registerInteractable(stopcockGroup, 'stopcock');
+
+    // Upper Stopper
+    const stopperGroup = new THREE.Group();
+    stopperGroup.position.set(0, 3.84, 0);
+    funnelLocal.add(stopperGroup);
+
+    const stopperPts = [
+      new THREE.Vector2(0.115, -0.12),
+      new THREE.Vector2(0.145, 0.06),
+      new THREE.Vector2(0.19, 0.12),
+      new THREE.Vector2(0.08, 0.18),
+      new THREE.Vector2(0.22, 0.34),
+      new THREE.Vector2(0.22, 0.40),
+      new THREE.Vector2(0.0, 0.41)
+    ];
+    const stopperMesh = new THREE.Mesh(new THREE.LatheGeometry(stopperPts, 28), frostedGlassMat);
+    stopperMesh.castShadow = true;
+    stopperGroup.add(stopperMesh);
+
+    const stopperHit = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+    stopperHit.position.y = 0.2;
+    stopperGroup.add(stopperHit);
+    registerInteractable(stopperGroup, 'stopper');
+
+    const funnelLipSpout = new THREE.Object3D();
+    funnelLipSpout.position.set(0.18, 3.92, 0);
+    funnelLocal.add(funnelLipSpout);
+
+    // =========================================================================
+    // 6. DYNAMIC CONICAL LIQUID LAYERS (AQUEOUS BOTTOM + NON-POLAR TOP)
+    // =========================================================================
+    const Y_FUNNEL_MIN = 1.67;
+    const Y_FUNNEL_MAX = 3.55;
+    const VOL_STEPS = 200;
+    const volTable = new Float32Array(VOL_STEPS + 1);
+    {
+      let acc = 0;
+      const dy = (Y_FUNNEL_MAX - Y_FUNNEL_MIN) / VOL_STEPS;
+      for (let i = 1; i <= VOL_STEPS; i++) {
+        const y0 = Y_FUNNEL_MIN + (i - 1) * dy;
+        const y1 = Y_FUNNEL_MIN + i * dy;
+        const r0 = getFunnelInnerRadius(y0);
+        const r1 = getFunnelInnerRadius(y1);
+        acc += Math.PI * ((r0 * r0 + r0 * r1 + r1 * r1) / 3) * dy;
+        volTable[i] = acc;
+      }
+    }
+    const MAX_FUNNEL_VOL = volTable[VOL_STEPS];
+    const UNIT_VOL = MAX_FUNNEL_VOL * 0.24; // each bottle pours 0.24 of funnel capacity once
+
+    function heightFromFunnelVolume(v) {
+      const clamped = Math.max(0, Math.min(MAX_FUNNEL_VOL, v));
+      for (let i = 1; i <= VOL_STEPS; i++) {
+        if (volTable[i] >= clamped) {
+          const prev = volTable[i - 1];
+          const frac = (clamped - prev) / Math.max(1e-6, volTable[i] - prev);
+          const dy = (Y_FUNNEL_MAX - Y_FUNNEL_MIN) / VOL_STEPS;
+          return Y_FUNNEL_MIN + (i - 1 + frac) * dy;
+        }
+      }
+      return Y_FUNNEL_MAX;
+    }
+
+    function createConicalLiquidLayer(material) {
+      const rings = 18;
+      const segs = 36;
+      const vertCount = (rings + 1) * (segs + 1);
+      const pos = new Float32Array(vertCount * 3);
+      const uvs = new Float32Array(vertCount * 2);
+      const indices = [];
+
+      for (let r = 0; r <= rings; r++) {
+        for (let s = 0; s <= segs; s++) {
+          const idx = (r * (segs + 1) + s) * 2;
+          uvs[idx] = s / segs;
+          uvs[idx + 1] = r / rings;
+        }
+      }
+      for (let r = 0; r < rings; r++) {
+        for (let s = 0; s < segs; s++) {
+          const a = r * (segs + 1) + s;
+          const b = a + segs + 1;
+          indices.push(a, b, a + 1);
+          indices.push(b, b + 1, a + 1);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+
+      const wallMesh = new THREE.Mesh(geo, material);
+      wallMesh.renderOrder = 2;
+
+      const capGeo = new THREE.CircleGeometry(1, 36);
+      const topCap = new THREE.Mesh(capGeo, material);
+      topCap.rotation.x = -Math.PI / 2;
+      topCap.renderOrder = 2;
+
+      const bottomCap = new THREE.Mesh(capGeo, material);
+      bottomCap.rotation.x = Math.PI / 2;
+      bottomCap.renderOrder = 2;
+
+      const group = new THREE.Group();
+      group.add(wallMesh, topCap, bottomCap);
+      group.userData = { geo, pos, rings, segs, topCap, bottomCap };
+      return group;
+    }
+
+    function updateConicalLiquidLayer(group, yLow, yHigh) {
+      const h = yHigh - yLow;
+      if (h <= 0.008) {
+        group.visible = false;
+        return;
+      }
+      group.visible = true;
+      const { geo, pos, rings, segs, topCap, bottomCap } = group.userData;
+      let ptr = 0;
+      for (let r = 0; r <= rings; r++) {
+        const y = yLow + (r / rings) * h;
+        const rad = Math.max(0.02, getFunnelInnerRadius(y) - 0.014);
+        for (let s = 0; s <= segs; s++) {
+          const theta = (s / segs) * Math.PI * 2;
+          pos[ptr++] = Math.cos(theta) * rad;
+          pos[ptr++] = y;
+          pos[ptr++] = Math.sin(theta) * rad;
+        }
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.computeVertexNormals();
+
+      const rTop = Math.max(0.02, getFunnelInnerRadius(yHigh) - 0.014);
+      topCap.position.y = yHigh;
+      topCap.scale.set(rTop, rTop, 1);
+
+      const rBot = Math.max(0.02, getFunnelInnerRadius(yLow) - 0.014);
+      bottomCap.position.y = yLow;
+      bottomCap.scale.set(rBot, rBot, 1);
+    }
+
+    const funnelBottomLayer = createConicalLiquidLayer(bottomLayerMat);
+    const funnelTopLayer = createConicalLiquidLayer(topLayerMat);
+    funnelLocal.add(funnelBottomLayer, funnelTopLayer);
+    registerInteractable(funnelBottomLayer, 'bottomLayer');
+    registerInteractable(funnelTopLayer, 'topLayer');
+
+    const interfaceRingMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.008, 8, 40),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 })
+    );
+    interfaceRingMesh.rotation.x = Math.PI / 2;
+    funnelLocal.add(interfaceRingMesh);
+
+    const funnelState = {
+      waterVol: 0,
+      mangoVol: 0,
+      oilVol: 0,
+      dieselVol: 0,
+      petrolVol: 0
+    };
+
+    const _c1 = new THREE.Color();
+    const _c2 = new THREE.Color();
+
+    function getAqueousColorHex() {
+      const tot = funnelState.waterVol + funnelState.mangoVol;
+      if (tot <= 0.0001) return 0x2ea8f0;
+      const mangoRatio = funnelState.mangoVol / tot;
+      _c1.setHex(0x2ea8f0);
+      _c2.setHex(0xf97316);
+      _c1.lerp(_c2, mangoRatio);
+      return _c1.getHex();
+    }
+
+    function getNonPolarColorHex() {
+      const tot = funnelState.oilVol + funnelState.dieselVol + funnelState.petrolVol;
+      if (tot <= 0.0001) return 0xf5bd26;
+      const r = (funnelState.oilVol * 0.96 + funnelState.dieselVol * 0.71 + funnelState.petrolVol * 0.96) / tot;
+      const g = (funnelState.oilVol * 0.74 + funnelState.dieselVol * 0.54 + funnelState.petrolVol * 0.76) / tot;
+      const b = (funnelState.oilVol * 0.15 + funnelState.dieselVol * 0.16 + funnelState.petrolVol * 0.48) / tot;
+      _c1.setRGB(r, g, b);
+      return _c1.getHex();
+    }
+
+    function getAqueousVol() {
+      return funnelState.waterVol + funnelState.mangoVol;
+    }
+
+    function getNonPolarVol() {
+      return funnelState.oilVol + funnelState.dieselVol + funnelState.petrolVol;
+    }
+
+    function syncFunnelLiquids() {
+      const aqVol = getAqueousVol();
+      const npVol = getNonPolarVol();
+
+      bottomLayerMat.color.setHex(getAqueousColorHex());
+      topLayerMat.color.setHex(getNonPolarColorHex());
+
+      const yAqTop = heightFromFunnelVolume(aqVol);
+      const yNpTop = heightFromFunnelVolume(aqVol + npVol);
+
+      updateConicalLiquidLayer(funnelBottomLayer, Y_FUNNEL_MIN, yAqTop);
+      updateConicalLiquidLayer(funnelTopLayer, yAqTop, yNpTop);
+
+      if (aqVol > 0.004 && npVol > 0.004) {
+        const rInt = Math.max(0.02, getFunnelInnerRadius(yAqTop) - 0.012);
+        interfaceRingMesh.visible = true;
+        interfaceRingMesh.position.y = yAqTop;
+        interfaceRingMesh.scale.set(rInt, rInt, 1);
+      } else {
+        interfaceRingMesh.visible = false;
+      }
+    }
+
+    // =========================================================================
+    // 7. 1 BEAKER UNDER FUNNEL + 5 LIQUID BOTTLES (MANGO, WATER, OIL, DIESEL, PETROL)
+    // =========================================================================
+    function createScaleTexture(maxMl, stepMl) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 256);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.textAlign = 'left';
+
+      const xLine = 210;
+      const ticks = Math.floor(maxMl / stepMl);
+      for (let i = 1; i <= ticks; i++) {
+        const ml = i * stepMl;
+        const y = 230 - (i / ticks) * 190;
+        const major = i % 2 === 0;
+        ctx.lineWidth = major ? 3 : 2;
+        ctx.beginPath(); ctx.moveTo(xLine, y); ctx.lineTo(xLine + (major ? 46 : 26), y); ctx.stroke();
+        if (major) ctx.fillText(`${ml} mL`, xLine + 54, y + 7);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBottleLabelTex(title, sub, bgColor, accentColor) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(0, 0, 512, 34);
+      ctx.fillRect(0, 222, 512, 34);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 42px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 118);
+      ctx.font = '600 27px Inter, sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.fillText(sub, 256, 172);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Collection Beaker directly under the funnel
+    const beaker1 = new THREE.Group();
+    const beakerBottomMat = makeLiquidMaterial(0x2ea8f0, 0.89);
+    const beakerTopMat = makeLiquidMaterial(0xf5bd26, 0.88);
+    {
+      const radius = 0.35;
+      const height = 0.82;
+      const pts = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(radius - 0.02, 0),
+        new THREE.Vector2(radius, 0.04),
+        new THREE.Vector2(radius, height - 0.04),
+        new THREE.Vector2(radius + 0.025, height),
+        new THREE.Vector2(radius - 0.02, height),
+        new THREE.Vector2(radius - 0.024, 0.035),
+        new THREE.Vector2(0, 0.035)
+      ];
+      const glassMesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), glassMaterial);
+      glassMesh.castShadow = true;
+      glassMesh.renderOrder = 4;
+      beaker1.add(glassMesh);
+
+      const markCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius + 0.003, radius + 0.003, height * 0.86, 32, 1, true),
+        new THREE.MeshBasicMaterial({ map: createScaleTexture(250, 50), transparent: true, depthWrite: false, side: THREE.DoubleSide })
+      );
+      markCyl.position.y = height * 0.48;
+      markCyl.rotation.y = -Math.PI * 0.42;
+      markCyl.renderOrder = 5;
+      beaker1.add(markCyl);
+
+      const innerR = radius - 0.028;
+      const bMesh = new THREE.Mesh(new THREE.CylinderGeometry(innerR, innerR, 1, 32), beakerBottomMat);
+      bMesh.renderOrder = 2;
+      bMesh.visible = false;
+      beaker1.add(bMesh);
+
+      const tMesh = new THREE.Mesh(new THREE.CylinderGeometry(innerR, innerR, 1, 32), beakerTopMat);
+      tMesh.renderOrder = 2;
+      tMesh.visible = false;
+      beaker1.add(tMesh);
+
+      const maxLiquidH = height * 0.78;
+      beaker1.userData.bottomFrac = 0;
+      beaker1.userData.topFrac = 0;
+      beaker1.userData.setLiquids = (bFrac, tFrac, bHex = 0x2ea8f0, tHex = 0xf5bd26) => {
+        beaker1.userData.bottomFrac = bFrac;
+        beaker1.userData.topFrac = tFrac;
+        beakerBottomMat.color.setHex(bHex);
+        beakerTopMat.color.setHex(tHex);
+        const bH = Math.max(0, bFrac) * maxLiquidH;
+        const tH = Math.max(0, tFrac) * maxLiquidH;
+        if (bH > 0.005) {
+          bMesh.visible = true;
+          bMesh.scale.set(1, bH, 1);
+          bMesh.position.y = 0.038 + bH * 0.5;
+        } else {
+          bMesh.visible = false;
+        }
+        if (tH > 0.005) {
+          tMesh.visible = true;
+          tMesh.scale.set(1, tH, 1);
+          tMesh.position.y = 0.038 + bH + tH * 0.5;
+        } else {
+          tMesh.visible = false;
+        }
+      };
+    }
+    beaker1.position.set(0, 0, 0);
+    scene.add(beaker1);
+    registerInteractable(beaker1, 'beaker1');
+
+    // Bottle Factory (each bottle remembers poured state & visibly empties once poured!)
+    const bottles = {};
+    const BOTTLE_CONFIGS = [
+      { key: 'mangoBottle', title: 'MANGO JUICE', sub: '1.04 g/cm³ · Polar', color: 0xf97316, bg: '#fff7ed', cap: 0xea580c, pos: new THREE.Vector3(-2.55, 0, 0.45) },
+      { key: 'waterBottle', title: 'WATER', sub: '1.00 g/cm³ · Polar', color: 0x2ea8f0, bg: '#f8fafc', cap: 0x0284c7, pos: new THREE.Vector3(-1.55, 0, 0.25) },
+      { key: 'oilBottle', title: 'COOKING OIL', sub: '0.91 g/cm³ · Non-polar', color: 0xf5bd26, bg: '#fffbeb', cap: 0xd97706, pos: new THREE.Vector3(1.55, 0, 0.25) },
+      { key: 'dieselBottle', title: 'DIESEL', sub: '0.83 g/cm³ · Non-polar', color: 0xb48a28, bg: '#fefce8', cap: 0x854d0e, pos: new THREE.Vector3(2.45, 0, 0.42) },
+      { key: 'petrolBottle', title: 'PETROL', sub: '0.74 g/cm³ · Non-polar', color: 0xf4c27a, bg: '#fffbeb', cap: 0xc2410c, pos: new THREE.Vector3(3.32, 0, 0.58) }
+    ];
+
+    for (const cfg of BOTTLE_CONFIGS) {
+      const g = new THREE.Group();
+      const pts = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.25, 0),
+        new THREE.Vector2(0.27, 0.05),
+        new THREE.Vector2(0.27, 0.92),
+        new THREE.Vector2(0.095, 1.18),
+        new THREE.Vector2(0.095, 1.36),
+        new THREE.Vector2(0.075, 1.36),
+        new THREE.Vector2(0.075, 1.16),
+        new THREE.Vector2(0.24, 0.90),
+        new THREE.Vector2(0.24, 0.04),
+        new THREE.Vector2(0, 0.04)
+      ];
+      const bGlass = new THREE.Mesh(new THREE.LatheGeometry(pts, 30), glassMaterial);
+      bGlass.castShadow = true;
+      bGlass.renderOrder = 4;
+      g.add(bGlass);
+
+      const bCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.105, 0.105, 0.13, 22),
+        new THREE.MeshStandardMaterial({ color: cfg.cap, roughness: 0.4 })
+      );
+      bCap.position.y = 1.40;
+      g.add(bCap);
+
+      const liqMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.235, 0.235, 0.76, 26),
+        makeLiquidMaterial(cfg.color, 0.9)
+      );
+      liqMesh.position.y = 0.42;
+      liqMesh.renderOrder = 2;
+      g.add(liqMesh);
+
+      const lbl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.274, 0.274, 0.40, 30, 1, true, -0.9, 1.8),
+        new THREE.MeshStandardMaterial({ map: createBottleLabelTex(cfg.title, cfg.sub, cfg.bg, `#${cfg.cap.toString(16).padStart(6, '0')}`), roughness: 0.6 })
+      );
+      lbl.position.y = 0.54;
+      lbl.rotation.y = Math.PI * 0.5;
+      g.add(lbl);
+
+      const spout = new THREE.Object3D();
+      spout.position.set(0, 1.38, 0);
+      g.add(spout);
+
+      g.position.copy(cfg.pos);
+      scene.add(g);
+      registerInteractable(g, cfg.key);
+
+      g.userData.cfg = cfg;
+      g.userData.liqMesh = liqMesh;
+      g.userData.spout = spout;
+      g.userData.poured = false;
+      g.userData.setFill = (frac) => {
+        if (frac <= 0.02) {
+          liqMesh.visible = false;
+        } else {
+          liqMesh.visible = true;
+          liqMesh.scale.set(1, frac, 1);
+          liqMesh.position.y = 0.04 + (0.76 * frac) * 0.5;
+        }
+      };
+
+      bottles[cfg.key] = g;
+    }
+
+    // =========================================================================
+    // 8. LIQUID FLOW & POURING STREAMS
+    // =========================================================================
+    const outletStreamMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      transmission: 0.55,
+      transparent: true,
+      opacity: 0.9,
+      roughness: 0.05
+    });
+    const outletStreamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.014, 1, 16), outletStreamMat);
+    outletStreamMesh.visible = false;
+    scene.add(outletStreamMesh);
+
+    const rippleMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.03, 0.055, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+    );
+    rippleMesh.rotation.x = -Math.PI / 2;
+    rippleMesh.visible = false;
+    scene.add(rippleMesh);
+
+    const pourStreamMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      transmission: 0.5,
+      transparent: true,
+      opacity: 0.9,
+      roughness: 0.08
+    });
+    const pourStreamMesh = new THREE.Mesh(new THREE.BufferGeometry(), pourStreamMat);
+    pourStreamMesh.visible = false;
+    scene.add(pourStreamMesh);
+
+    const _spoutWorld = new THREE.Vector3();
+
+    function showPourStream(p0, p1, colorHex, radius = 0.021) {
+      const mid = new THREE.Vector3((p0.x + p1.x) * 0.5, Math.max(p0.y, p1.y) - 0.04, (p0.z + p1.z) * 0.5);
+      const curve = new THREE.CatmullRomCurve3([p0, mid, p1]);
+      if (pourStreamMesh.geometry) pourStreamMesh.geometry.dispose();
+      pourStreamMesh.geometry = new THREE.TubeGeometry(curve, 16, radius, 10, false);
+      pourStreamMat.color.setHex(colorHex);
+      pourStreamMesh.visible = true;
+    }
+
+    function hidePourStream() {
+      pourStreamMesh.visible = false;
+    }
+
+    // =========================================================================
+    // 9. ORBITCONTROLS & CAMERA TRANSITIONS
+    // =========================================================================
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 11.5;
+    controls.minPolarAngle = 0.25;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minAzimuthAngle = -Math.PI * 0.48;
+    controls.maxAzimuthAngle = Math.PI * 0.48;
+    controls.enablePan = false;
+
+    const camAnim = {
+      active: false,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3(),
+      t: 0,
+      dur: 0.85
+    };
+
+    function getResponsiveDistScale() {
+      const aspect = window.innerWidth / window.innerHeight;
+      return aspect < 0.72 ? 1.48 : aspect < 1.05 ? 1.22 : 1.0;
+    }
+
+    function moveCameraTo(pos, target, duration = 0.85) {
+      const scale = getResponsiveDistScale();
+      const dir = pos.clone().sub(target).multiplyScalar(scale);
+      camAnim.startPos.copy(camera.position);
+      camAnim.endPos.copy(target).add(dir);
+      camAnim.startTarget.copy(controls.target);
+      camAnim.endTarget.copy(target);
+      camAnim.t = 0;
+      camAnim.dur = duration;
+      camAnim.active = true;
+    }
+
+    const HOME_POS = new THREE.Vector3(0.35, 2.75, 6.45);
+    const HOME_TARGET = new THREE.Vector3(0.35, 1.85, 0.0);
+    camera.position.copy(HOME_POS).sub(HOME_TARGET).multiplyScalar(getResponsiveDistScale()).add(HOME_TARGET);
+    controls.target.copy(HOME_TARGET);
+    controls.update();
+
+    // =========================================================================
+    // 10. RAYCASTER, BLINK HIGHLIGHT, DRAG & SINGLE-POUR BOTTLE ACTIVATION
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const toastEl = document.getElementById('object-info-toast');
+
+    let highlightedKey = null;
+    let toastTimer = null;
+    let uiHidden = false;
+    let isPaused = false;
+    let stepAnimFinished = false;
+    let userTouchedSomething = false;
+
+    const origEmissives = new Map();
+    function highlightObject(key) {
+      if (highlightedKey && objectRootMap.has(highlightedKey)) {
+        objectRootMap.get(highlightedKey).traverse(c => {
+          if (c.isMesh && origEmissives.has(c)) {
+            const orig = origEmissives.get(c);
+            if (c.material && c.material.emissive) {
+              c.material.emissive.copy(orig);
+              c.material.emissiveIntensity = 1.0;
+            }
+          }
+        });
+      }
+      highlightedKey = key;
+      if (!key || !objectRootMap.has(key)) return;
+      objectRootMap.get(key).traverse(c => {
+        if (c.isMesh && c.material && c.material.emissive) {
+          if (!origEmissives.has(c)) {
+            origEmissives.set(c, c.material.emissive.clone());
+          }
+          if (!c.userData._uniqueMat) {
+            c.material = c.material.clone();
+            c.userData._uniqueMat = true;
+          }
+        }
+      });
+    }
+
+    function updateBlinkEffect(timeSec) {
+      if (!highlightedKey || !objectRootMap.has(highlightedKey)) return;
+      const blink = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(timeSec * 10.0));
+      objectRootMap.get(highlightedKey).traverse(c => {
+        if (c.isMesh && c.material && c.material.emissive) {
+          c.material.emissive.setHex(0x38bdf8);
+          c.material.emissiveIntensity = blink * 0.85;
+        }
+      });
+    }
+
+    function showObjectToast(key, customMsg = null) {
+      if (uiHidden) return;
+      const info = OBJECT_INFO[key];
+      if (!info && !customMsg) return;
+      toastEl.innerHTML = `<strong>${t(info ? info.name : { en: 'Lab Note', kn: 'ಸೂಚನೆ' })}</strong>${customMsg || t(info.desc)}`;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4500);
+    }
+
+    let stopcockAngle = 0;
+    let stopperOpen = false;
+    let isDraggingStopcock = false;
+    let isDraggingStopper = false;
+    let activeDragKey = null;
+    let dragStartY = 0;
+    let dragStartAngle = 0;
+    let pointerDownPos = { x: 0, y: 0 };
+    let bottomDrainCompleted = false;
+
+    const dragPlane = new THREE.Plane();
+    const dragIntersect = new THREE.Vector3();
+    const dragOffset = new THREE.Vector3();
+    const camDirVec = new THREE.Vector3();
+
+    const manualAnim = {
+      type: null,
+      bottleKey: null,
+      t: 0,
+      dur: 2.3,
+      bounceKey: null,
+      bounceT: 0
+    };
+
+    function isStopcockOpen() {
+      return stopcockAngle > 0.35;
+    }
+
+    function setStopcockAngle(angle) {
+      stopcockAngle = Math.max(0, Math.min(Math.PI / 2, angle));
+      valveHandlePivot.rotation.x = stopcockAngle;
+    }
+
+    function setStopperState(open) {
+      stopperOpen = open;
+      if (open) stopperGroup.position.set(-0.55, 4.35, 0);
+      else stopperGroup.position.set(0, 3.84, 0);
+    }
+
+    function updateNDC(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function getHitKey(clientX, clientY) {
+      updateNDC(clientX, clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(interactables, true);
+      if (hits.length === 0) return null;
+      let obj = hits[0].object;
+      while (obj && !obj.userData.interactKey) obj = obj.parent;
+      return obj ? obj.userData.interactKey : null;
+    }
+
+    function releaseDrag() {
+      isDraggingStopcock = false;
+      isDraggingStopper = false;
+      activeDragKey = null;
+      controls.enabled = true;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!started) return;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      const key = getHitKey(e.clientX, e.clientY);
+      if (!key) return;
+
+      userTouchedSomething = true;
+      highlightObject(key);
+
+      if (key === 'stopcock') {
+        isDraggingStopcock = true;
+        dragStartY = e.clientY;
+        dragStartAngle = stopcockAngle;
+        controls.enabled = false;
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+        return;
+      }
+
+      if (key === 'stopper') {
+        isDraggingStopper = true;
+        dragStartY = e.clientY;
+        controls.enabled = false;
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+        return;
+      }
+
+      if (bottles[key]) {
+        const root = bottles[key];
+        // Prevent dragging or re-pouring an already-poured bottle!
+        if (root.userData.poured || manualAnim.type) {
+          showObjectToast(key, root.userData.poured ? t(UI_TEXT.alreadyPoured) : null);
+          return;
+        }
+        activeDragKey = key;
+        stepAnimFinished = true;
+        camera.getWorldDirection(camDirVec);
+        dragPlane.setFromNormalAndCoplanarPoint(camDirVec.negate(), root.position);
+        if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+          dragOffset.copy(root.position).sub(dragIntersect);
+        } else {
+          dragOffset.set(0, 0, 0);
+        }
+        controls.enabled = false;
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+
+    renderer.domElement.addEventListener('pointercancel', releaseDrag);
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (isDraggingStopcock) {
+        const dy = dragStartY - e.clientY;
+        const nextAngle = dragStartAngle + dy * 0.018;
+        if (bottomDrainCompleted && nextAngle > 0.35 && getNonPolarVol() > 0.002 && getAqueousVol() <= 0.002) {
+          setStopcockAngle(0);
+          showStatusNote(t(UI_TEXT.waterDoneNote), false);
+          return;
+        }
+        setStopcockAngle(nextAngle);
+        if (getAqueousVol() > 0.001 || getNonPolarVol() > 0.001) {
+          if (isStopcockOpen()) showStatusNote(t(UI_TEXT.stopcockPrompt), true);
+          else showStatusNote(t(UI_TEXT.stopcockClosedWait), true);
+        }
+        return;
+      }
+
+      if (isDraggingStopper) {
+        const dy = dragStartY - e.clientY;
+        if (dy > 16 && !stopperOpen) setStopperState(true);
+        else if (dy < -16 && stopperOpen) setStopperState(false);
+        return;
+      }
+
+      if (activeDragKey && bottles[activeDragKey]) {
+        updateNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+          const root = bottles[activeDragKey];
+          const nextPos = dragIntersect.clone().add(dragOffset);
+          root.position.x = THREE.MathUtils.clamp(nextPos.x, -3.8, 4.0);
+          root.position.y = THREE.MathUtils.clamp(nextPos.y, 0.0, 4.4);
+          root.position.z = THREE.MathUtils.clamp(nextPos.z, -0.6, 1.2);
+
+          if (Math.abs(root.position.x) < 1.2 && root.position.y > 1.65) {
+            const k = activeDragKey;
+            releaseDrag();
+            activateMaterial(k);
+          }
+        }
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!started) return;
+      const movedDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+
+      if (isDraggingStopcock) {
+        releaseDrag();
+        if (movedDist < 10) handleStopcockClick();
+        return;
+      }
+
+      if (isDraggingStopper) {
+        releaseDrag();
+        if (movedDist < 10) {
+          setStopperState(!stopperOpen);
+          showObjectToast('stopper');
+        }
+        return;
+      }
+
+      if (activeDragKey) {
+        const key = activeDragKey;
+        releaseDrag();
+        if (movedDist < 12) {
+          activateMaterial(key);
+        }
+        return;
+      }
+
+      if (movedDist > 10) return;
+      const key = getHitKey(e.clientX, e.clientY);
+      if (key) {
+        userTouchedSomething = true;
+        highlightObject(key);
+        activateMaterial(key);
+      }
+    });
+
+    function updateMixStatusBadge() {
+      const aq = getAqueousVol();
+      const np = getNonPolarVol();
+      const mixedAq = funnelState.waterVol > 0.003 && funnelState.mangoVol > 0.003;
+      const mixedNp = (funnelState.oilVol > 0.003 ? 1 : 0) + (funnelState.dieselVol > 0.003 ? 1 : 0) + (funnelState.petrolVol > 0.003 ? 1 : 0) > 1;
+
+      if (aq > 0.003 && np > 0.003) {
+        showStatusNote(mixedNp ? t(UI_TEXT.nonPolarMixMsg) : t(UI_TEXT.immiscibleMsg), false);
+      } else if (mixedAq) {
+        showStatusNote(t(UI_TEXT.mixedMsg), 'warn');
+      }
+    }
+
+    function handleStopcockClick() {
+      highlightObject('stopcock');
+      const aq = getAqueousVol();
+      const np = getNonPolarVol();
+
+      if (aq <= 0.001 && np <= 0.001) {
+        setStopcockAngle(isStopcockOpen() ? 0 : Math.PI / 2);
+        showObjectToast('stopcock', t(UI_TEXT.funnelEmptyHint));
+        return;
+      }
+
+      if (bottomDrainCompleted && aq <= 0.001 && np > 0.001) {
+        setStopcockAngle(0);
+        showStatusNote(t(UI_TEXT.waterDoneNote), false);
+        showObjectToast('stopcock');
+        return;
+      }
+
+      if (isStopcockOpen()) {
+        setStopcockAngle(0);
+        showStatusNote(t(UI_TEXT.stopcockClosedWait), true);
+      } else {
+        setStopcockAngle(Math.PI / 2);
+        if (funnelState.waterVol > 0.003 && funnelState.mangoVol > 0.003 && np <= 0.001) {
+          showStatusNote(t(UI_TEXT.mixedDrainWarn), 'warn');
+        } else {
+          showStatusNote(t(UI_TEXT.stopcockPrompt), true);
+        }
+      }
+    }
+
+    function startBottlePour(key) {
+      const b = bottles[key];
+      if (!b) return;
+      if (b.userData.poured) {
+        showObjectToast(key, t(UI_TEXT.alreadyPoured));
+        return;
+      }
+      if (manualAnim.type) return;
+
+      // Mark poured IMMEDIATELY so rapid taps can NEVER pour the same bottle twice!
+      b.userData.poured = true;
+      stepAnimFinished = true;
+      manualAnim.type = 'pourBottle';
+      manualAnim.bottleKey = key;
+      manualAnim.t = 0;
+      manualAnim.dur = 2.4;
+      manualAnim.startPos = b.position.clone();
+      showObjectToast(key);
+    }
+
+    function activateMaterial(key) {
+      highlightObject(key);
+      if (bottles[key]) {
+        startBottlePour(key);
+        return;
+      }
+      showObjectToast(key);
+      if (key === 'stopcock') {
+        handleStopcockClick();
+        return;
+      }
+      if (key === 'stopper') {
+        setStopperState(!stopperOpen);
+        return;
+      }
+      if (objectRootMap.has(key)) {
+        manualAnim.bounceKey = key;
+        manualAnim.bounceT = 0.35;
+      }
+    }
+
+    // =========================================================================
+    // 11. TEACHING SEQUENCE, MULTI-LIQUID PHYSICS & FULL RESET
+    // =========================================================================
+    let started = false;
+    let currentStepIndex = 0;
+    let stepElapsed = 0;
+
+    const STEP4_PARTS = [
+      'stopper', 'glassBody', 'topLayer', 'bottomLayer',
+      'stopcock', 'outletTube', 'stand', 'clamp', 'beaker1'
+    ];
+
+    const startScreenEl = document.getElementById('start-screen');
+    const teachingHudEl = document.getElementById('teaching-hud');
+    const controlBarEl = document.getElementById('control-bar');
+    const hudBadgeEl = document.getElementById('hud-step-badge');
+    const hudDensityEl = document.getElementById('hud-density-chip');
+    const hudTitleEl = document.getElementById('hud-title');
+    const hudDescEl = document.getElementById('hud-desc');
+    const hudStatusEl = document.getElementById('hud-status-note');
+    const hudSafetyEl = document.getElementById('hud-safety-line');
+
+    function showStatusNote(text, mode = true) {
+      if (!text) {
+        hudStatusEl.style.display = 'none';
+        return;
+      }
+      hudStatusEl.textContent = text;
+      if (mode === 'warn') hudStatusEl.className = 'step-status-note warn';
+      else if (mode === true) hudStatusEl.className = 'step-status-note prompt';
+      else hudStatusEl.className = 'step-status-note';
+      hudStatusEl.style.display = 'block';
+    }
+
+    function resetAllLabState() {
+      hidePourStream();
+      outletStreamMesh.visible = false;
+      rippleMesh.visible = false;
+
+      for (const key of Object.keys(bottles)) {
+        const b = bottles[key];
+        b.position.copy(b.userData.cfg.pos);
+        b.rotation.set(0, 0, 0);
+        b.userData.poured = false;
+        b.userData.setFill(1.0);
+      }
+
+      funnelState.waterVol = 0;
+      funnelState.mangoVol = 0;
+      funnelState.oilVol = 0;
+      funnelState.dieselVol = 0;
+      funnelState.petrolVol = 0;
+      syncFunnelLiquids();
+
+      beaker1.position.set(0, 0, 0);
+      beaker1.userData.setLiquids(0, 0);
+
+      funnelPivot.position.set(0, 2.86, 0);
+      funnelPivot.rotation.set(0, 0, 0);
+      setStopperState(false);
+      setStopcockAngle(0);
+      bottomDrainCompleted = false;
+
+      manualAnim.type = null;
+      manualAnim.bottleKey = null;
+      manualAnim.bounceKey = null;
+      stepAnimFinished = false;
+      isPaused = false;
+      userTouchedSomething = false;
+      highlightObject(null);
+      showStatusNote(null);
+    }
+
+    function enterStep(idx) {
+      currentStepIndex = idx;
+      stepElapsed = 0;
+      resetAllLabState();
+
+      switch (idx) {
+        case 0: // Step 1: Overview of 5 liquids
+          showStatusNote(t(UI_TEXT.dragPourHint), true);
+          moveCameraTo(new THREE.Vector3(0.35, 2.75, 6.45), new THREE.Vector3(0.35, 1.85, 0.0));
+          break;
+        case 1: // Step 2: Water + Mango Juice MIX
+          moveCameraTo(new THREE.Vector3(-0.75, 2.65, 5.45), new THREE.Vector3(-0.6, 2.1, 0.1));
+          break;
+        case 2: // Step 3: Water + Cooking Oil / Petrol DO NOT MIX
+          moveCameraTo(new THREE.Vector3(0.55, 2.75, 5.55), new THREE.Vector3(0.45, 2.1, 0.1));
+          break;
+        case 3: // Step 4: Parts of Separating Funnel
+          funnelState.waterVol = UNIT_VOL * 1.4;
+          funnelState.oilVol = UNIT_VOL * 1.2;
+          bottles.waterBottle.userData.poured = true;
+          bottles.waterBottle.userData.setFill(0);
+          bottles.oilBottle.userData.poured = true;
+          bottles.oilBottle.userData.setFill(0);
+          syncFunnelLiquids();
+          moveCameraTo(new THREE.Vector3(0.25, 2.65, 4.85), new THREE.Vector3(0.0, 2.2, 0.0));
+          break;
+        case 4: // Step 5: Stopcock separation close-up
+          funnelState.waterVol = UNIT_VOL * 1.4;
+          funnelState.oilVol = UNIT_VOL * 1.2;
+          bottles.waterBottle.userData.poured = true;
+          bottles.waterBottle.userData.setFill(0);
+          bottles.oilBottle.userData.poured = true;
+          bottles.oilBottle.userData.setFill(0);
+          syncFunnelLiquids();
+          showStatusNote(t(UI_TEXT.stopcockPrompt), true);
+          moveCameraTo(new THREE.Vector3(0.58, 1.42, 2.15), new THREE.Vector3(0.04, 1.24, 0.0));
+          break;
+        case 5: // Step 6: Free Multi-Liquid Sandbox (all 5 bottles ready, pour once each!)
+          showStatusNote(t(UI_TEXT.dragPourHint), true);
+          moveCameraTo(new THREE.Vector3(0.35, 2.75, 6.45), new THREE.Vector3(0.35, 1.85, 0.0));
+          break;
+        case 6: // Step 7: Why some mix & some don't
+          funnelState.waterVol = UNIT_VOL * 1.4;
+          funnelState.petrolVol = UNIT_VOL * 1.2;
+          bottles.waterBottle.userData.poured = true;
+          bottles.waterBottle.userData.setFill(0);
+          bottles.petrolBottle.userData.poured = true;
+          bottles.petrolBottle.userData.setFill(0);
+          syncFunnelLiquids();
+          moveCameraTo(new THREE.Vector3(0.35, 2.75, 6.25), new THREE.Vector3(0.35, 1.85, 0.0));
+          break;
+      }
+
+      refreshHUD();
+    }
+
+    function applyBottleVolumeIncrement(id, deltaFrac) {
+      const add = UNIT_VOL * deltaFrac;
+      if (id === 'water') funnelState.waterVol += add;
+      else if (id === 'mango') funnelState.mangoVol += add;
+      else if (id === 'oil') funnelState.oilVol += add;
+      else if (id === 'diesel') funnelState.dieselVol += add;
+      else if (id === 'petrol') funnelState.petrolVol += add;
+      syncFunnelLiquids();
+    }
+
+    function updateManualAnimations(dt) {
+      if (manualAnim.bounceKey && manualAnim.bounceT > 0) {
+        manualAnim.bounceT = Math.max(0, manualAnim.bounceT - dt);
+        const obj = objectRootMap.get(manualAnim.bounceKey);
+        if (obj) {
+          const s = 1 + 0.06 * Math.sin((manualAnim.bounceT / 0.35) * Math.PI);
+          obj.scale.set(s, s, s);
+          if (manualAnim.bounceT === 0) obj.scale.set(1, 1, 1);
+        }
+      }
+
+      // Gently return any non-pouring bottle back to its table resting position
+      for (const key of Object.keys(bottles)) {
+        if (activeDragKey === key) continue;
+        if (manualAnim.type === 'pourBottle' && manualAnim.bottleKey === key) continue;
+        const b = bottles[key];
+        b.position.lerp(b.userData.cfg.pos, Math.min(1, dt * 8));
+        b.rotation.z = THREE.MathUtils.lerp(b.rotation.z, 0, Math.min(1, dt * 8));
+      }
+
+      if (manualAnim.type === 'pourBottle' && manualAnim.bottleKey) {
+        const key = manualAnim.bottleKey;
+        const b = bottles[key];
+        const cfg = b.userData.cfg;
+        const isLeft = cfg.pos.x < 0;
+        const pourX = isLeft ? -1.16 : 1.16;
+        const tiltZ = isLeft ? -1.10 : 1.10;
+        const prevT = manualAnim.t;
+        manualAnim.t += dt / manualAnim.dur;
+        const p = Math.min(1, manualAnim.t);
+
+        if (p < 0.22) {
+          const u = p / 0.22;
+          setStopperState(true);
+          b.position.set(
+            THREE.MathUtils.lerp(manualAnim.startPos.x, pourX, u),
+            THREE.MathUtils.lerp(manualAnim.startPos.y, 3.62, u),
+            THREE.MathUtils.lerp(manualAnim.startPos.z, 0, u)
+          );
+          b.rotation.z = THREE.MathUtils.lerp(0, tiltZ, u);
+        } else if (p < 0.78) {
+          const prevU = Math.max(0, (prevT - 0.22) / 0.56);
+          const curU = Math.min(1, (p - 0.22) / 0.56);
+          const dU = Math.max(0, curU - prevU);
+          b.position.set(pourX, 3.62, 0);
+          b.rotation.z = tiltZ;
+          b.updateMatrixWorld(true);
+          b.userData.spout.getWorldPosition(_spoutWorld);
+          showPourStream(_spoutWorld.clone(), new THREE.Vector3(0, 2.35, 0), cfg.color, 0.02);
+          b.userData.setFill(1 - curU);
+          applyBottleVolumeIncrement(LIQUIDS[key].id, dU);
+          bottomDrainCompleted = false;
+        } else {
+          const u = (p - 0.78) / 0.22;
+          hidePourStream();
+          b.userData.setFill(0);
+          b.position.set(
+            THREE.MathUtils.lerp(pourX, cfg.pos.x, u),
+            THREE.MathUtils.lerp(3.62, cfg.pos.y, u),
+            THREE.MathUtils.lerp(0, cfg.pos.z, u)
+          );
+          b.rotation.z = THREE.MathUtils.lerp(tiltZ, 0, u);
+          if (u > 0.85) setStopperState(false);
+        }
+
+        if (p >= 1) {
+          manualAnim.type = null;
+          manualAnim.bottleKey = null;
+          updateMixStatusBadge();
+        }
+      }
+    }
+
+    function updateStepAnimations(dt, timeSec) {
+      if (!started) return;
+
+      // Universal stopcock draining whenever funnel contains liquid & valve is open
+      const aq = getAqueousVol();
+      const np = getNonPolarVol();
+      if (!isPaused && isStopcockOpen() && (aq > 0.0001 || (np > 0.0001 && !bottomDrainCompleted))) {
+        const openRatio = stopcockAngle / (Math.PI / 2);
+        const drainRate = UNIT_VOL * 0.65 * openRatio;
+
+        let streamHex = 0x2ea8f0;
+        if (aq > 0.0001) {
+          streamHex = getAqueousColorHex();
+          const take = Math.min(aq, drainRate * dt);
+          const ratio = take / aq;
+          funnelState.waterVol = Math.max(0, funnelState.waterVol * (1 - ratio));
+          funnelState.mangoVol = Math.max(0, funnelState.mangoVol * (1 - ratio));
+          syncFunnelLiquids();
+
+          const bFrac = Math.min(0.85, beaker1.userData.bottomFrac + take / (UNIT_VOL * 3.0));
+          beaker1.userData.setLiquids(bFrac, beaker1.userData.topFrac, streamHex, getNonPolarColorHex());
+
+          if (getAqueousVol() <= 0.0005) {
+            funnelState.waterVol = 0;
+            funnelState.mangoVol = 0;
+            syncFunnelLiquids();
+            if (getNonPolarVol() > 0.001) {
+              bottomDrainCompleted = true;
+              setStopcockAngle(0);
+              outletStreamMesh.visible = false;
+              rippleMesh.visible = false;
+              showStatusNote(t(UI_TEXT.waterDoneNote), false);
+            }
+          }
+        } else if (np > 0.0001 && !bottomDrainCompleted) {
+          streamHex = getNonPolarColorHex();
+          const take = Math.min(np, drainRate * dt);
+          const ratio = take / np;
+          funnelState.oilVol = Math.max(0, funnelState.oilVol * (1 - ratio));
+          funnelState.dieselVol = Math.max(0, funnelState.dieselVol * (1 - ratio));
+          funnelState.petrolVol = Math.max(0, funnelState.petrolVol * (1 - ratio));
+          syncFunnelLiquids();
+
+          const tFrac = Math.min(0.85, beaker1.userData.topFrac + take / (UNIT_VOL * 3.0));
+          beaker1.userData.setLiquids(beaker1.userData.bottomFrac, tFrac, beakerBottomMat.color.getHex(), streamHex);
+        }
+
+        if (isStopcockOpen() && (getAqueousVol() > 0.0001 || (getNonPolarVol() > 0.0001 && !bottomDrainCompleted))) {
+          const totalBeakerFrac = beaker1.userData.bottomFrac + beaker1.userData.topFrac;
+          const surfaceY = 0.04 + totalBeakerFrac * (0.82 * 0.78);
+          const streamH = Math.max(0.05, 0.98 - surfaceY);
+          outletStreamMat.color.setHex(streamHex);
+          outletStreamMesh.visible = true;
+          outletStreamMesh.scale.set(0.75 + 0.35 * openRatio, streamH, 0.75 + 0.35 * openRatio);
+          outletStreamMesh.position.set(0, surfaceY + streamH * 0.5, 0);
+
+          rippleMesh.visible = true;
+          rippleMesh.position.set(0, surfaceY + 0.004, 0);
+          const pulse = 1 + ((timeSec * 3.5) % 1) * 2.2;
+          rippleMesh.scale.set(pulse, pulse, 1);
+        }
+      } else {
+        outletStreamMesh.visible = false;
+        rippleMesh.visible = false;
+      }
+
+      if (isPaused || stepAnimFinished || manualAnim.type || activeDragKey) return;
+      stepElapsed += dt;
+
+      // Step 2 demo: Pour Water ONCE, then Mango Juice ONCE -> they MIX!
+      if (currentStepIndex === 1) {
+        if (!bottles.waterBottle.userData.poured && stepElapsed > 0.35) {
+          startBottlePour('waterBottle');
+        } else if (bottles.waterBottle.userData.poured && !bottles.mangoBottle.userData.poured && !manualAnim.type) {
+          startBottlePour('mangoBottle');
+        } else if (bottles.mangoBottle.userData.poured && !manualAnim.type) {
+          stepAnimFinished = true;
+          updateMixStatusBadge();
+        }
+      }
+
+      // Step 3 demo: Pour Water ONCE, then Cooking Oil ONCE -> DO NOT MIX!
+      if (currentStepIndex === 2) {
+        if (!bottles.waterBottle.userData.poured && stepElapsed > 0.35) {
+          startBottlePour('waterBottle');
+        } else if (bottles.waterBottle.userData.poured && !bottles.oilBottle.userData.poured && !manualAnim.type) {
+          startBottlePour('oilBottle');
+        } else if (bottles.oilBottle.userData.poured && !manualAnim.type) {
+          stepAnimFinished = true;
+          updateMixStatusBadge();
+        }
+      }
+
+      // Step 4: Sequential highlight of funnel parts
+      if (currentStepIndex === 3 && !userTouchedSomething) {
+        const idx = Math.floor(stepElapsed / 2.0) % STEP4_PARTS.length;
+        if (highlightedKey !== STEP4_PARTS[idx]) highlightObject(STEP4_PARTS[idx]);
+      }
+    }
+
+    // =========================================================================
+    // 12. LABEL MANAGER (Non-Overlapping Labels + Leader Lines)
+    // =========================================================================
+    let labelsEnabled = true;
+    const labelsSvg = document.getElementById('labels-svg');
+    const labelsLayer = document.getElementById('labels-layer');
+
+    const LABEL_ANCHORS = [
+      { key: 'mangoBottle', localTo: bottles.mangoBottle, pos: new THREE.Vector3(0, 1.50, 0), prefDx: -20, prefDy: -28 },
+      { key: 'waterBottle', localTo: bottles.waterBottle, pos: new THREE.Vector3(0, 1.50, 0), prefDx: 0, prefDy: -28 },
+      { key: 'oilBottle', localTo: bottles.oilBottle, pos: new THREE.Vector3(0, 1.50, 0), prefDx: 0, prefDy: -28 },
+      { key: 'dieselBottle', localTo: bottles.dieselBottle, pos: new THREE.Vector3(0, 1.50, 0), prefDx: 10, prefDy: -28 },
+      { key: 'petrolBottle', localTo: bottles.petrolBottle, pos: new THREE.Vector3(0, 1.50, 0), prefDx: 25, prefDy: -28 },
+      { key: 'stopper', localTo: funnelLocal, pos: new THREE.Vector3(0, 4.10, 0), prefDx: -95, prefDy: -18 },
+      { key: 'glassBody', localTo: funnelLocal, pos: new THREE.Vector3(-0.56, 2.75, 0), prefDx: -115, prefDy: -8 },
+      { key: 'topLayer', localTo: funnelLocal, pos: new THREE.Vector3(0.45, 2.85, 0), prefDx: 112, prefDy: -20 },
+      { key: 'bottomLayer', localTo: funnelLocal, pos: new THREE.Vector3(0.32, 2.15, 0), prefDx: 112, prefDy: 14 },
+      { key: 'stopcock', localTo: funnelLocal, pos: new THREE.Vector3(0.18, 1.54, 0), prefDx: 112, prefDy: 10 },
+      { key: 'outletTube', localTo: funnelLocal, pos: new THREE.Vector3(-0.04, 1.18, 0), prefDx: -110, prefDy: 12 },
+      { key: 'stand', localTo: standGroup, pos: new THREE.Vector3(-0.62, 0.08, -0.45), prefDx: -105, prefDy: -15 },
+      { key: 'clamp', localTo: clampGroup, pos: new THREE.Vector3(-0.62, 2.86, -0.25), prefDx: -110, prefDy: -15 },
+      { key: 'beaker1', localTo: beaker1, pos: new THREE.Vector3(0.0, 0.35, 0.35), prefDx: 0, prefDy: 42 }
+    ];
+
+    const labelNodes = LABEL_ANCHORS.map(cfg => {
+      const el = document.createElement('div');
+      el.className = 'obj-label';
+      labelsLayer.appendChild(el);
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('stroke', 'rgba(148, 163, 184, 0.85)');
+      line.setAttribute('stroke-width', '1.6');
+      line.setAttribute('stroke-dasharray', '3,2');
+      labelsSvg.appendChild(line);
+
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('r', '3.5');
+      dot.setAttribute('fill', '#38bdf8');
+      labelsSvg.appendChild(dot);
+
+      return { cfg, el, line, dot, ax: 0, ay: 0, lx: 0, ly: 0, w: 90, h: 28 };
+    });
+
+    function refreshLabelTexts() {
+      for (const item of labelNodes) {
+        const info = OBJECT_INFO[item.cfg.key];
+        if (!info) continue;
+        if (currentLang === 'EN') item.el.innerHTML = info.name.en;
+        else if (currentLang === 'KN') item.el.innerHTML = info.name.kn;
+        else item.el.innerHTML = `${info.name.en}<span class="kn-sub">${info.name.kn}</span>`;
+      }
+    }
+
+    function setLabelsEnabled(flag) {
+      labelsEnabled = flag;
+      document.getElementById('app').classList.toggle('labels-hidden', !flag);
+      refreshControlBarText();
+    }
+
+    const _projVec = new THREE.Vector3();
+    function updateLabels() {
+      if (!started || !labelsEnabled || quizActive) return;
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const topSafe = uiHidden ? 18 : (W < 680 ? 136 : 124);
+      const botSafe = H - (W < 680 ? 74 : 84);
+
+      const activeList = [];
+      for (const item of labelNodes) {
+        const key = item.cfg.key;
+        let show = true;
+        if (currentStepIndex === 0 || currentStepIndex === 5) {
+          show = ['mangoBottle', 'waterBottle', 'oilBottle', 'dieselBottle', 'petrolBottle', 'glassBody', 'beaker1', 'topLayer', 'bottomLayer'].includes(key);
+        } else if (currentStepIndex === 1) {
+          show = ['waterBottle', 'mangoBottle', 'glassBody', 'bottomLayer'].includes(key);
+        } else if (currentStepIndex === 2) {
+          show = ['waterBottle', 'oilBottle', 'glassBody', 'topLayer', 'bottomLayer'].includes(key);
+        } else if (currentStepIndex === 3) {
+          show = STEP4_PARTS.includes(key);
+        } else if (currentStepIndex === 4) {
+          show = ['stopcock', 'outletTube', 'topLayer', 'bottomLayer', 'beaker1'].includes(key);
+        } else {
+          show = ['mangoBottle', 'waterBottle', 'oilBottle', 'dieselBottle', 'petrolBottle', 'topLayer', 'bottomLayer', 'beaker1'].includes(key);
+        }
+
+        if (key === 'topLayer' && getNonPolarVol() <= 0.005) show = false;
+        if (key === 'bottomLayer' && getAqueousVol() <= 0.005) show = false;
+
+        if (!show) {
+          item.el.style.display = 'none';
+          item.line.style.display = 'none';
+          item.dot.style.display = 'none';
+          continue;
+        }
+
+        _projVec.copy(item.cfg.pos);
+        item.cfg.localTo.localToWorld(_projVec);
+        _projVec.project(camera);
+
+        if (_projVec.z > 1) {
+          item.el.style.display = 'none';
+          item.line.style.display = 'none';
+          item.dot.style.display = 'none';
+          continue;
+        }
+
+        item.ax = (_projVec.x * 0.5 + 0.5) * W;
+        item.ay = (-_projVec.y * 0.5 + 0.5) * H;
+        item.lx = item.ax + item.cfg.prefDx * (W < 680 ? 0.58 : 1);
+        item.ly = item.ay + item.cfg.prefDy * (W < 680 ? 0.7 : 1);
+
+        item.el.style.display = 'block';
+        item.line.style.display = 'block';
+        item.dot.style.display = 'block';
+        item.w = item.el.offsetWidth || 92;
+        item.h = item.el.offsetHeight || 28;
+        activeList.push(item);
+      }
+
+      for (let iter = 0; iter < 8; iter++) {
+        for (let i = 0; i < activeList.length; i++) {
+          const a = activeList[i];
+          for (let j = i + 1; j < activeList.length; j++) {
+            const b = activeList[j];
+            const minDx = (a.w + b.w) * 0.5 + 8;
+            const minDy = (a.h + b.h) * 0.5 + 6;
+            const dx = a.lx - b.lx;
+            const dy = a.ly - b.ly;
+            if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+              const pushY = (minDy - Math.abs(dy)) * 0.52;
+              if (dy >= 0) { a.ly += pushY; b.ly -= pushY; }
+              else { a.ly -= pushY; b.ly += pushY; }
+            }
+          }
+          a.lx = Math.max(a.w * 0.5 + 8, Math.min(W - a.w * 0.5 - 8, a.lx));
+          a.ly = Math.max(topSafe + a.h * 0.5, Math.min(botSafe - a.h * 0.5, a.ly));
+        }
+      }
+
+      for (const item of activeList) {
+        const isHl = highlightedKey === item.cfg.key;
+        item.el.classList.toggle('active-highlight', isHl);
+        item.el.style.left = `${item.lx}px`;
+        item.el.style.top = `${item.ly}px`;
+        item.dot.setAttribute('cx', item.ax);
+        item.dot.setAttribute('cy', item.ay);
+        item.line.setAttribute('x1', item.ax);
+        item.line.setAttribute('y1', item.ay);
+        item.line.setAttribute('x2', item.lx);
+        item.line.setAttribute('y2', item.ly);
+        item.line.setAttribute('stroke', isHl ? '#38bdf8' : 'rgba(148, 163, 184, 0.85)');
+      }
+    }
+
+    // =========================================================================
+    // 13. HUD & CONTROL BAR BUTTON HANDLERS
+    // =========================================================================
+    const appRootEl = document.getElementById('app');
+    const btnPreview = document.getElementById('btn-preview');
+    const btnStop = document.getElementById('btn-stop');
+    const btnNext = document.getElementById('btn-next');
+    const btnReset = document.getElementById('btn-reset');
+    const btnLabel = document.getElementById('btn-label');
+    const btnLang = document.getElementById('btn-lang');
+    const btnHide = document.getElementById('btn-hide');
+
+    function setUiHidden(flag) {
+      uiHidden = flag;
+      appRootEl.classList.toggle('ui-hidden', flag);
+      if (flag) toastEl.classList.remove('show');
+      refreshControlBarText();
+    }
+
+    function refreshControlBarText() {
+      btnPreview.textContent = t(UI_TEXT.preview);
+      btnStop.textContent = isPaused ? t(UI_TEXT.play) : t(UI_TEXT.stop);
+      btnStop.classList.toggle('stop-active', isPaused);
+      btnNext.textContent = (currentStepIndex === STEPS.length - 1) ? t(UI_TEXT.quizStartBtn) : t(UI_TEXT.next);
+      btnReset.textContent = t(UI_TEXT.reset);
+      btnLabel.textContent = labelsEnabled ? t(UI_TEXT.labelOn) : t(UI_TEXT.labelOff);
+      btnLabel.classList.toggle('active-toggle', labelsEnabled);
+      btnLang.textContent = UI_TEXT.langLabel[currentLang];
+      btnHide.textContent = uiHidden ? t(UI_TEXT.show) : t(UI_TEXT.hide);
+      btnHide.classList.toggle('active-toggle', uiHidden);
+    }
+
+    function refreshHUD() {
+      const step = STEPS[currentStepIndex];
+      hudBadgeEl.textContent = t(step.badge);
+      hudTitleEl.textContent = t(step.title);
+      hudDescEl.textContent = tBlock(step.desc);
+
+      if (step.showDensity) {
+        hudDensityEl.textContent = t(UI_TEXT.densityChip);
+        hudDensityEl.style.display = 'inline-block';
+      } else {
+        hudDensityEl.style.display = 'none';
+      }
+
+      if (step.showSafety === 'intro') {
+        hudSafetyEl.textContent = t(UI_TEXT.safetyIntro);
+        hudSafetyEl.style.display = 'block';
+      } else if (step.showSafety === 'end') {
+        hudSafetyEl.textContent = t(UI_TEXT.safetyEnd);
+        hudSafetyEl.style.display = 'block';
+      } else {
+        hudSafetyEl.style.display = 'none';
+      }
+
+      if (currentStepIndex === 0 || currentStepIndex === 5) {
+        if (getAqueousVol() === 0 && getNonPolarVol() === 0) showStatusNote(t(UI_TEXT.dragPourHint), true);
+        else updateMixStatusBadge();
+      } else if (currentStepIndex === 4) {
+        if (bottomDrainCompleted) showStatusNote(t(UI_TEXT.waterDoneNote), false);
+        else if (!isStopcockOpen()) showStatusNote(t(UI_TEXT.stopcockPrompt), true);
+      }
+
+      refreshControlBarText();
+      refreshLabelTexts();
+      if (quizActive) renderQuiz();
+    }
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      started = true;
+      startScreenEl.classList.add('hidden');
+      teachingHudEl.classList.add('visible');
+      controlBarEl.classList.add('visible');
+      enterStep(0);
+    });
+
+    btnPreview.addEventListener('click', () => {
+      if (quizActive) {
+        closeQuizAndRestartAt(STEPS.length - 1);
+        return;
+      }
+      if (currentStepIndex > 0) enterStep(currentStepIndex - 1);
+      else enterStep(0);
+    });
+
+    btnStop.addEventListener('click', () => {
+      if (quizActive) return;
+      isPaused = !isPaused;
+      if (isPaused) {
+        hidePourStream();
+        outletStreamMesh.visible = false;
+        rippleMesh.visible = false;
+      }
+      refreshControlBarText();
+    });
+
+    btnNext.addEventListener('click', () => {
+      if (quizActive) return;
+      if (currentStepIndex < STEPS.length - 1) enterStep(currentStepIndex + 1);
+      else openQuiz();
+    });
+
+    btnReset.addEventListener('click', () => {
+      if (quizActive) {
+        closeQuizAndRestartAt(0);
+        return;
+      }
+      enterStep(currentStepIndex);
+    });
+
+    btnLabel.addEventListener('click', () => setLabelsEnabled(!labelsEnabled));
+
+    btnLang.addEventListener('click', () => {
+      if (currentLang === 'EN') currentLang = 'KN';
+      else if (currentLang === 'KN') currentLang = 'BOTH';
+      else currentLang = 'EN';
+      refreshHUD();
+    });
+
+    btnHide.addEventListener('click', () => setUiHidden(!uiHidden));
+
+    // =========================================================================
+    // 14. INTERACTIVE QUIZ (Why Some Mix & Some Do Not Mix, EN / KN / BOTH)
+    // =========================================================================
+    const quizOverlay = document.getElementById('quiz-overlay');
+    const quizCard = document.getElementById('quiz-card');
+    let quizActive = false;
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizSelectedOpt = null;
+    let quizFinished = false;
+
+    function openQuiz() {
+      quizActive = true;
+      quizIndex = 0;
+      quizScore = 0;
+      quizSelectedOpt = null;
+      quizFinished = false;
+      quizOverlay.classList.add('visible');
+      labelsSvg.style.opacity = '0';
+      labelsLayer.style.opacity = '0';
+      renderQuiz();
+    }
+
+    function closeQuizAndRestartAt(stepIdx) {
+      quizActive = false;
+      quizOverlay.classList.remove('visible');
+      labelsSvg.style.opacity = '';
+      labelsLayer.style.opacity = '';
+      enterStep(stepIdx);
+    }
+
+    function renderQuiz() {
+      if (!quizActive) return;
+      if (quizFinished) {
+        quizCard.innerHTML = `
+          <div class="quiz-score-box">
+            <div style="font-size:0.95rem;color:#7dd3fc;font-weight:700;">${t(UI_TEXT.quizHeader)}</div>
+            <h2 style="margin-top:8px;font-size:1.4rem;">${t(UI_TEXT.quizScoreTitle)}</h2>
+            <div class="quiz-score-num">${quizScore} / ${QUIZ_QUESTIONS.length}</div>
+            <p style="color:#cbd5e1;font-size:0.94rem;margin-bottom:18px;">${t(UI_TEXT.quizScoreDesc)}: ${Math.round((quizScore / QUIZ_QUESTIONS.length) * 100)}%</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <button class="quiz-action-btn" id="q-retry">${t(UI_TEXT.quizRetryBtn)}</button>
+              <button class="quiz-action-btn" style="background:#334155;" id="q-replay">${t(UI_TEXT.quizReplayLabBtn)}</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('q-retry').onclick = () => openQuiz();
+        document.getElementById('q-replay').onclick = () => closeQuizAndRestartAt(0);
+        return;
+      }
+
+      const item = QUIZ_QUESTIONS[quizIndex];
+      const answered = quizSelectedOpt !== null;
+      const isRight = answered && quizSelectedOpt === item.correct;
+
+      quizCard.innerHTML = `
+        <div class="quiz-header">
+          <span>${t(UI_TEXT.quizHeader)}</span>
+          <span>${t(UI_TEXT.quizQuestionOf)} ${quizIndex + 1} / ${QUIZ_QUESTIONS.length}</span>
+        </div>
+        <div class="quiz-question">${tBlock(item.q)}</div>
+        <div class="quiz-options">
+          ${item.options.map((opt, idx) => {
+            let cls = 'quiz-opt-btn';
+            if (answered) {
+              if (idx === item.correct) cls += ' correct';
+              else if (idx === quizSelectedOpt) cls += ' wrong';
+            }
+            return `<button class="${cls}" data-idx="${idx}" ${answered ? 'disabled' : ''}>${t(opt)}</button>`;
+          }).join('')}
+        </div>
+        <div class="quiz-feedback ${answered ? (isRight ? 'show ok' : 'show bad') : ''}">
+          <strong>${answered ? (isRight ? t(UI_TEXT.quizCorrect) : t(UI_TEXT.quizWrong)) : ''}</strong>
+          <div style="margin-top:4px;">${answered ? tBlock(item.explain) : ''}</div>
+        </div>
+        ${answered ? `
+          <div class="quiz-footer">
+            <button class="quiz-action-btn" id="q-next">${quizIndex < QUIZ_QUESTIONS.length - 1 ? t(UI_TEXT.quizNextBtn) : t(UI_TEXT.quizFinishBtn)}</button>
+          </div>
+        ` : ''}
+      `;
+
+      quizCard.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+        btn.onclick = () => {
+          quizSelectedOpt = Number(btn.dataset.idx);
+          if (quizSelectedOpt === item.correct) quizScore++;
+          renderQuiz();
+        };
+      });
+
+      const nextQBtn = document.getElementById('q-next');
+      if (nextQBtn) {
+        nextQBtn.onclick = () => {
+          if (quizIndex < QUIZ_QUESTIONS.length - 1) {
+            quizIndex++;
+            quizSelectedOpt = null;
+          } else {
+            quizFinished = true;
+          }
+          renderQuiz();
+        };
+      }
+    }
+
+    // =========================================================================
+    // 15. ANIMATION LOOP & PERFORMANCE OPTIMIZATION
+    // =========================================================================
+    let isPageVisible = !document.hidden;
+    let rafId = null;
+    let lastTime = performance.now();
+    let totalTime = 0;
+
+    function animate(now) {
+      if (!isPageVisible) return;
+      rafId = requestAnimationFrame(animate);
+
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      totalTime += dt;
+
+      if (!started) {
+        const angle = totalTime * 0.12;
+        camera.position.x = 0.35 + Math.sin(angle) * 0.65;
+        camera.lookAt(0.35, 1.85, 0);
+      }
+
+      if (camAnim.active) {
+        camAnim.t += dt / camAnim.dur;
+        const u = Math.min(1, camAnim.t);
+        const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (u >= 1) camAnim.active = false;
+      }
+
+      if (!isPaused) updateManualAnimations(dt);
+      updateStepAnimations(dt, totalTime);
+      updateBlinkEffect(totalTime);
+      controls.update();
+      renderer.render(scene, camera);
+      updateLabels();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      isPageVisible = !document.hidden;
+      if (isPageVisible) {
+        lastTime = performance.now();
+        if (!rafId) rafId = requestAnimationFrame(animate);
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    syncFunnelLiquids();
+    rafId = requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

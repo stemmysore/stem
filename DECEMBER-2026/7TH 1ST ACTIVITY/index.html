@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Transpiration in Plants (ಸಸ್ಯಗಳಲ್ಲಿ ಬಾಷ್ಪವಿಸರ್ಜನೆ) - Interactive 3D Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet" />
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --glass-bg: rgba(15, 23, 42, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-hover: rgba(30, 41, 59, 0.92);
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --shadow-lg: 0 12px 32px rgba(2, 6, 23, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 55%, #f0f9ff 100%);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    #ui-root.ui-completely-hidden {
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top-right Eye Toggle (Always accessible) */
+    #btn-eye-toggle {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 50;
+      min-width: 46px;
+      min-height: 46px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-main);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.18s ease, background 0.2s ease;
+      pointer-events: auto;
+    }
+
+    #btn-eye-toggle:hover {
+      background: var(--glass-hover);
+      transform: scale(1.05);
+    }
+
+    /* Top-Left Stopwatch & Lab Clock Card */
+    #stopwatch-badge {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      min-height: 46px;
+      padding: 8px 14px;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    #analog-clock {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #38bdf8;
+      position: relative;
+      background: rgba(15, 23, 42, 0.9);
+      flex-shrink: 0;
+    }
+
+    #clock-hand-hr {
+      position: absolute;
+      width: 2px;
+      height: 8px;
+      background: #f59e0b;
+      left: 50%;
+      bottom: 50%;
+      transform-origin: bottom center;
+      transform: translateX(-50%) rotate(0deg);
+      border-radius: 2px;
+    }
+
+    #clock-hand-min {
+      position: absolute;
+      width: 1.5px;
+      height: 11px;
+      background: #38bdf8;
+      left: 50%;
+      bottom: 50%;
+      transform-origin: bottom center;
+      transform: translateX(-50%) rotate(0deg);
+      border-radius: 2px;
+    }
+
+    .sw-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    #sw-time-main {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #sw-sub-label {
+      font-size: 11px;
+      color: #7dd3fc;
+      font-weight: 500;
+    }
+
+    /* Interactive Guided Step Banner (Top-Center) */
+    #step-guide-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      background: var(--glass-bg);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 10px 18px;
+      border-radius: 18px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      max-width: calc(100vw - 270px);
+      transition: all 0.25s ease;
+    }
+
+    #step-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.16);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+
+    #step-instruction-text {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.35;
+    }
+
+    #step-instruction-text .kn-sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #bae6fd;
+      margin-top: 2px;
+    }
+
+    /* Quick Action Helper Pill under Step Banner */
+    #step-helper-row {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Dynamic Toast Feedback Pill */
+    #feedback-toast {
+      position: fixed;
+      top: 118px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #f8fafc;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 92vw;
+    }
+
+    #feedback-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Live Condensation & Temperature Telemetry Panel (Right side when running) */
+    #lab-telemetry-panel {
+      position: fixed;
+      top: 72px;
+      right: 14px;
+      z-index: 18;
+      width: 215px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tele-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .tele-val {
+      font-weight: 700;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tele-val.warm {
+      color: #fbbf24;
+    }
+
+    .tele-val.dry {
+      color: #94a3b8;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      transition: width 0.2s ease;
+    }
+
+    /* Bottom Control Bar */
+    #bottom-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-lg);
+      max-width: calc(100vw - 24px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    @media (max-width: 820px) {
+      #step-guide-banner {
+        top: 68px;
+        max-width: 94vw;
+        padding: 8px 12px;
+      }
+      #lab-telemetry-panel {
+        top: auto;
+        bottom: 84px;
+        right: 12px;
+        width: 185px;
+        padding: 9px 11px;
+      }
+      #bottom-bar {
+        left: 10px;
+        right: 10px;
+        transform: none;
+        max-width: none;
+        justify-content: flex-start;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      #bottom-bar::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    /* Drag Floating Cluster (Shown ONLY during OrbitControls drag) */
+    #drag-cluster {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* Buttons (>= 44px touch targets) */
+    .btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 7px 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.18s ease, transform 0.12s ease, border-color 0.18s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn .kn-line {
+      font-size: 11px;
+      font-weight: 500;
+      color: #bae6fd;
+      margin-top: 1px;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 5px 12px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(167, 243, 208, 0.45);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #34d399, #10b981);
+    }
+
+    .btn-accent {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+
+    .btn-warning {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fef3c7;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(248, 113, 113, 0.42);
+      color: #fecaca;
+    }
+
+    .btn-active {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #ffffff;
+    }
+
+    /* Temperature Control Pill */
+    .temp-control-pill {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 13px;
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      background: rgba(245, 158, 11, 0.16);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .temp-label-group {
+      display: flex;
+      flex-direction: column;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fde68a;
+      line-height: 1.15;
+    }
+
+    #temp-slider {
+      width: 82px;
+      height: 28px;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    #temp-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fef3c7;
+      min-width: 38px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 3D Anchored Labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .anchor-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .anchor-label.highlight-a {
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+    }
+
+    .anchor-label.highlight-b {
+      border-color: #f59e0b;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+    }
+
+    .anchor-label .kn-text {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #7dd3fc;
+      margin-top: 1px;
+    }
+
+    /* Result & Quiz Overlay Modal */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+      color: #f8fafc;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #34d399;
+    }
+
+    .btn-close-modal {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-box-content {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #ecfdf5;
+    }
+
+    .result-box-content .kn-para {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(167, 243, 208, 0.25);
+      color: #a7f3d0;
+      font-size: 14px;
+    }
+
+    #quiz-section {
+      margin-top: 18px;
+    }
+
+    .quiz-heading {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 12px;
+    }
+
+    .quiz-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-q {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      line-height: 1.45;
+      color: #f8fafc;
+    }
+
+    .quiz-q .kn-q {
+      display: block;
+      color: #bae6fd;
+      font-weight: 500;
+      margin-top: 3px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-opt-btn {
+      min-height: 44px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f1f5f9;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .quiz-opt-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .quiz-opt-btn.correct {
+      background: rgba(16, 185, 129, 0.28) !important;
+      border-color: #10b981 !important;
+      color: #ecfdf5 !important;
+      font-weight: 600;
+    }
+
+    .quiz-opt-btn.wrong {
+      background: rgba(239, 68, 68, 0.28) !important;
+      border-color: #ef4444 !important;
+      color: #fef2f2 !important;
+    }
+
+    .quiz-score-banner {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+      color: #e0f2fe;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- WebGL 3D Canvas Mount -->
+  <div id="canvas-container"></div>
+
+  <!-- Always-available Eye Toggle (Top-Right) -->
+  <button id="btn-eye-toggle" class="interactive" title="Hide / Show UI" aria-label="Hide or Show UI">👁️</button>
+
+  <!-- Main UI Overlay -->
+  <div id="ui-root">
+    <!-- Top-Left Lab Stopwatch & Analog Clock -->
+    <div id="stopwatch-badge" class="interactive">
+      <div id="analog-clock">
+        <div id="clock-hand-hr"></div>
+        <div id="clock-hand-min"></div>
+      </div>
+      <div class="sw-info">
+        <span id="sw-time-main">00h 00m</span>
+        <span id="sw-sub-label">Stopwatch Ready</span>
+      </div>
+    </div>
+
+    <!-- Top-Center Interactive Step Guide Banner -->
+    <header id="step-guide-banner" class="interactive">
+      <div id="step-badge">STEP 1 OF 3</div>
+      <div id="step-instruction-text"></div>
+      <div id="step-helper-row">
+        <button id="btn-step-helper" class="btn btn-sm btn-primary"></button>
+      </div>
+    </header>
+
+    <!-- Dynamic Feedback Toast -->
+    <div id="feedback-toast"></div>
+
+    <!-- Live Lab Telemetry Card (Shows during Step 3 Experiment) -->
+    <aside id="lab-telemetry-panel" class="interactive hidden">
+      <div class="tele-row">
+        <span id="tele-temp-lbl">☀️ Temp:</span>
+        <span id="tele-temp-val" class="tele-val warm">28°C</span>
+      </div>
+      <div class="tele-row">
+        <span id="tele-baga-lbl">💧 Bag A Water:</span>
+        <span id="tele-baga-val" class="tele-val">0.0 mL</span>
+      </div>
+      <div class="progress-track">
+        <div id="tele-baga-bar" class="progress-fill"></div>
+      </div>
+      <div class="tele-row">
+        <span id="tele-bagb-lbl">🚫 Bag B Water:</span>
+        <span id="tele-bagb-val" class="tele-val dry">0.0 mL</span>
+      </div>
+    </aside>
+
+    <!-- 3D Anchored Labels Layer -->
+    <div id="labels-layer">
+      <div id="label-plant-a" class="anchor-label"></div>
+      <div id="label-plant-b" class="anchor-label"></div>
+      <div id="label-bag-a" class="anchor-label"></div>
+      <div id="label-bag-b" class="anchor-label"></div>
+    </div>
+
+    <!-- Bottom Interactive Lab Control Bar -->
+    <nav id="bottom-bar" class="interactive" aria-label="Lab Controls">
+      <!-- Stopwatch Start/Pause -->
+      <button id="btn-sw-toggle" class="btn btn-primary"></button>
+      <!-- Time-Lapse Jump Buttons (+1 Hr, 2 Hr, 3 Hr) -->
+      <button id="btn-add-1hr" class="btn btn-accent"></button>
+      <button id="btn-jump-2hr" class="btn btn-accent"></button>
+      <!-- Temperature Slider -->
+      <div class="temp-control-pill" title="Increase Sunlight & Temperature">
+        <div class="temp-label-group">
+          <span id="temp-title">☀️ Temp</span>
+        </div>
+        <input id="temp-slider" type="range" min="15" max="45" value="28" aria-label="Temperature Celsius" />
+        <span id="temp-val">28°C</span>
+      </div>
+      <!-- Lab Navigation & Modes -->
+      <button id="btn-review" class="btn"></button>
+      <button id="btn-pass" class="btn"></button>
+      <button id="btn-label" class="btn"></button>
+      <button id="btn-lang" class="btn"></button>
+      <button id="btn-reset" class="btn btn-danger"></button>
+    </nav>
+
+    <!-- Floating Drag Cluster (Shown ONLY while dragging 3D scene) -->
+    <div id="drag-cluster" class="interactive hidden">
+      <button id="btn-drag-1hr" class="btn btn-accent"></button>
+      <button id="btn-drag-review" class="btn"></button>
+      <button id="btn-drag-stop" class="btn btn-danger"></button>
+    </div>
+
+    <!-- Result Box & Quiz Modal (Shown on PASS / REVIEW) -->
+    <div id="modal-backdrop" class="interactive hidden">
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <div id="modal-header-title" class="modal-title"></div>
+          <button id="btn-close-modal" class="btn-close-modal" aria-label="Close">✕</button>
+        </div>
+        <div id="result-box-body" class="result-box-content"></div>
+        <div id="quiz-section" class="hidden">
+          <div id="quiz-heading" class="quiz-heading"></div>
+          <div id="quiz-container"></div>
+          <div id="quiz-score" class="quiz-score-banner hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * HANDS-ON 3D TRANSPIRATION LAB (ಸಸ್ಯಗಳಲ್ಲಿ ಬಾಷ್ಪವಿಸರ್ಜನೆ)
+     * Interactive Step-by-Step Lab:
+     *  Step 1: Pick & Place Plant A (Leafy) & Plant B (Bare) onto Wooden Table
+     *  Step 2: Pick & Cover Both Plants with Plastic Bags + Tie Rings
+     *  Step 3: Run Stopwatch (1 Hr / 2 Hr / 3 Hr Time-Lapse) & Increase Temp
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. WEB AUDIO API PROCEDURAL SOUND EFFECTS (No External Files)
+    // --------------------------------------------------------------------------
+    const SoundFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playPlace() {
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(165, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(95, this.ctx.currentTime + 0.14);
+          gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.16);
+        } catch (e) {}
+      },
+      playBagCrinkle() {
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const bufferSize = this.ctx.sampleRate * 0.18;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 2600;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.18);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+        } catch (e) {}
+      },
+      playChime(freq = 587.33) {
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, this.ctx.currentTime + 0.22);
+          gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.25);
+        } catch (e) {}
+      },
+      playDroplet() {
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1180, this.ctx.currentTime + 0.11);
+          gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.12);
+        } catch (e) {}
+      }
+    };
+
+    // --------------------------------------------------------------------------
+    // 2. LAB STATE & BILINGUAL CONTENT (EN / ಕನ್ನಡ / BOTH)
+    // --------------------------------------------------------------------------
+    const LANG_MODES = ['EN', 'KN', 'BOTH'];
+
+    const state = {
+      langIndex: 2, // Cycles EN -> KN -> BOTH
+      labelsVisible: true,
+      uiHidden: false,
+      isDragging: false,
+      dragRestoreTimeout: null,
+
+      // Interactive Lab Progression
+      plantAPlaced: false,
+      plantBPlaced: false,
+      bagAPlaced: false,
+      bagBPlaced: false,
+
+      // Stopwatch & Time-Lapse (in simulated hours: 0.0 to 3.0)
+      swRunning: false,
+      simHours: 0.0,
+      lastMilestoneHour: 0,
+
+      // Temperature (15°C to 45°C)
+      temperatureC: 28,
+
+      // Condensation Accumulation (0.0 to 1.0)
+      condensationLevel: 0.0,
+      bagAHighlightTimer: 0,
+      bagBHighlightTimer: 0,
+
+      lastFrameTime: performance.now(),
+      quizAnswers: {}
+    };
+
+    const I18N = {
+      step1Badge: { en: 'STEP 1: SETUP PLANTS', kn: 'ಹಂತ 1: ಸಸ್ಯಗಳನ್ನು ಇರಿಸಿ' },
+      step1Text: {
+        en: 'Tap Plant A (with leaves) & Plant B (bare) on the left tray to place them on the table!',
+        kn: 'ಎಡಭಾಗದ ಟ್ರೇನಲ್ಲಿರುವ ಸಸ್ಯ A ಮತ್ತು ಸಸ್ಯ B ಅನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ ಮೇಜಿನ ಮೇಲೆ ಇರಿಸಿ!'
+      },
+      placeBothBtn: { en: '🪴 Place Both Plants on Table', kn: '🪴 ಎರಡೂ ಸಸ್ಯಗಳನ್ನು ಮೇಜಿನ ಮೇಲೆ ಇರಿಸಿ' },
+
+      step2Badge: { en: 'STEP 2: COVER WITH PLASTIC BAGS', kn: 'ಹಂತ 2: ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲಗಳನ್ನು ಹಾಕಿ' },
+      step2Text: {
+        en: 'Tap the folded plastic bags (or tap each plant) to cover both plants & tie tightly!',
+        kn: 'ಎರಡೂ ಸಸ್ಯಗಳಿಗೆ ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲಗಳನ್ನು ಹಾಕಲು ಚೀಲಗಳನ್ನು ಅಥವಾ ಸಸ್ಯಗಳನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ!'
+      },
+      coverBothBtn: { en: '🛍️ Cover Both Plants with Bags', kn: '🛍️ ಎರಡೂ ಸಸ್ಯಗಳಿಗೆ ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲ ಹಾಕಿ' },
+
+      step3Badge: { en: 'STEP 3: RUN STOPWATCH & TEMPERATURE', kn: 'ಹಂತ 3: ಸ್ಟಾಪ್‌ವಾಚ್ ಮತ್ತು ತಾಪಮಾನ' },
+      step3Text: {
+        en: 'Start Stopwatch, advance +1 Hour / 2 Hours, & increase Temperature to observe water droplets!',
+        kn: 'ಸ್ಟಾಪ್‌ವಾಚ್ ಪ್ರಾರಂಭಿಸಿ, 1 ಗಂಟೆ / 2 ಗಂಟೆ ಮುಂದುವರಿಸಿ ಮತ್ತು ತಾಪಮಾನ ಹೆಚ್ಚಿಸಿ ವೀಕ್ಷಿಸಿ!'
+      },
+      viewResultBtn: { en: '📋 View Observation Result', kn: '📋 ವೀಕ್ಷಣೆಯ ಫಲಿತಾಂಶ ನೋಡಿ' },
+
+      swStart: { en: '▶ Start', kn: '▶ ಪ್ರಾರಂಭಿಸಿ' },
+      swPause: { en: '⏸ Pause', kn: '⏸ ನಿಲ್ಲಿಸಿ' },
+      add1Hr: { en: '+1 Hour', kn: '+1 ಗಂಟೆ' },
+      jump2Hr: { en: '⏩ 2 Hours', kn: '⏩ 2 ಗಂಟೆ' },
+      temp: { en: '☀️ Temp', kn: '☀️ ತಾಪಮಾನ' },
+      review: { en: 'REVIEW', kn: 'ಪುನರಾವಲೋಕನ' },
+      pass: { en: 'PASS', kn: 'ಫಲಿತಾಂಶ' },
+      reset: { en: 'RESET', kn: 'ಮರುಹೊಂದಿಸಿ' },
+      labelOn: { en: 'LABEL: ON', kn: 'ಲೇಬಲ್: ಆನ್' },
+      labelOff: { en: 'LABEL: OFF', kn: 'ಲೇಬಲ್: ಆಫ್' },
+
+      plantA: { en: 'Plant A (With Leaves)', kn: 'ಸಸ್ಯ A (ಎಲೆಗಳಿರುವ ಸಸ್ಯ)' },
+      plantB: { en: 'Plant B (No Leaves)', kn: 'ಸಸ್ಯ B (ಎಲೆಗಳಿಲ್ಲದ ಸಸ್ಯ)' },
+      bagA: { en: 'Plastic Bag A (Condensation)', kn: 'ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲ A (ನೀರಿನ ಹನಿಗಳು)' },
+      bagB: { en: 'Plastic Bag B (Dry)', kn: 'ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲ B (ಒಣಗಿದೆ)' },
+
+      swReady: { en: 'Setup plants & bags first', kn: 'ಮೊದಲು ಸಸ್ಯ ಮತ್ತು ಚೀಲ ಇರಿಸಿ' },
+      swActive: { en: 'Time-Lapse Running', kn: 'ಸಮಯ ಚಾಲನೆಯಲ್ಲಿದೆ' },
+      swPaused: { en: 'Stopwatch Paused', kn: 'ಸ್ಟಾಪ್‌ವಾಚ್ ವಿರಾಮ' },
+
+      bagAClick: {
+        en: '💧 Bag A: Leaf stomata released water vapor → condensed into droplets!',
+        kn: '💧 ಚೀಲ A: ಎಲೆಗಳ ಪತ್ರರಂಧ್ರಗಳಿಂದ ನೀರಿನ ಆವಿ ಬಂದು ಹನಿಗಳಾಗಿ ಸಂಗ್ರಹವಾಗಿದೆ!'
+      },
+      bagBClick: {
+        en: '🚫 Bag B: 0.0 mL — Bare plant has no leaves, so no transpiration occurred.',
+        kn: '🚫 ಚೀಲ B: 0.0 mL — ಎಲೆಗಳಿಲ್ಲದ ಕಾರಣ ಬಾಷ್ಪವಿಸರ್ಜನೆ ನಡೆದಿಲ್ಲ.'
+      },
+      resultTitle: { en: 'Observation & Conclusion', kn: 'ವೀಕ್ಷಣೆ ಮತ್ತು ತೀರ್ಮಾನ' },
+      reviewTitle: { en: 'Review & Concept Quiz', kn: 'ಪುನರಾವಲೋಕನ ಮತ್ತು ರಸಪ್ರಶ್ನೆ' },
+      resultText: {
+        en: 'Leaves release water vapor through tiny pores called stomata. This process, called transpiration, pulls water up from the roots!',
+        kn: 'ಎಲೆಗಳಲ್ಲಿರುವ ಪತ್ರರಂಧ್ರಗಳ ಮೂಲಕ ನೀರಿನ ಆವಿ ಹೊರಬರುತ್ತದೆ. ಈ ಪ್ರಕ್ರಿಯೆಯನ್ನು ಬಾಷ್ಪವಿಸರ್ಜನೆ ಎನ್ನುತ್ತಾರೆ — ಇದು ಬೇರುಗಳಿಂದ ನೀರನ್ನು ಮೇಲಕ್ಕೆ ಎಳೆಯುತ್ತದೆ!'
+      },
+      quizHeading: {
+        en: 'Quick Concept Quiz (3 Questions)',
+        kn: 'ತ್ವರಿತ ಪರಿಕಲ್ಪನೆ ರಸಪ್ರಶ್ನೆ (3 ಪ್ರಶ್ನೆಗಳು)'
+      },
+      scorePrefix: { en: 'Your Score', kn: 'ನಿಮ್ಮ ಅಂಕ' }
+    };
+
+    const QUIZ_DATA = [
+      {
+        qEn: '1. Why did Plastic Bag B have no water droplets after 2 hours?',
+        qKn: '1. 2 ಗಂಟೆಗಳ ನಂತರವೂ ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲ B ನಲ್ಲಿ ಏಕೆ ನೀರಿನ ಹನಿಗಳು ಇರಲಿಲ್ಲ?',
+        options: [
+          { en: 'A) Plant B had no leaves / stomata', kn: 'A) ಸಸ್ಯ B ನಲ್ಲಿ ಎಲೆಗಳು / ಪತ್ರರಂಧ್ರಗಳು ಇರಲಿಲ್ಲ', correct: true },
+          { en: 'B) Bag B was tied too tightly', kn: 'B) ಚೀಲ B ಅನ್ನು ಹೆಚ್ಚು ಬಿಗಿಯಾಗಿ ಕಟ್ಟಲಾಗಿತ್ತು', correct: false },
+          { en: 'C) Plant B had no roots', kn: 'C) ಸಸ್ಯ B ನಲ್ಲಿ ಬೇರುಗಳು ಇರಲಿಲ್ಲ', correct: false }
+        ]
+      },
+      {
+        qEn: '2. What is the name of the tiny pores on leaves that release water vapor?',
+        qKn: '2. ನೀರಿನ ಆವಿಯನ್ನು ಹೊರಬಿಡುವ ಎಲೆಗಳ ಮೇಲಿನ ಸಣ್ಣ ರಂಧ್ರಗಳ ಹೆಸರೇನು?',
+        options: [
+          { en: 'A) Stomata', kn: 'A) ಪತ್ರರಂಧ್ರಗಳು (Stomata)', correct: true },
+          { en: 'B) Xylem', kn: 'B) ಕ್ಸೈಲಮ್ (Xylem)', correct: false },
+          { en: 'C) Chlorophyll', kn: 'C) ಕ್ಲೋರೋಫಿಲ್ (Chlorophyll)', correct: false }
+        ]
+      },
+      {
+        qEn: '3. How does higher temperature affect transpiration?',
+        qKn: '3. ಹೆಚ್ಚಿನ ತಾಪಮಾನವು ಬಾಷ್ಪವಿಸರ್ಜನೆಯ ಮೇಲೆ ಹೇಗೆ ಪರಿಣಾಮ ಬೀರುತ್ತದೆ?',
+        options: [
+          { en: 'A) Increases transpiration rate & droplet formation', kn: 'A) ಬಾಷ್ಪವಿಸರ್ಜನೆ ಮತ್ತು ನೀರಿನ ಹನಿಗಳ ರಚನೆಯನ್ನು ಹೆಚ್ಚಿಸುತ್ತದೆ', correct: true },
+          { en: 'B) Stops transpiration completely', kn: 'B) ಬಾಷ್ಪವಿಸರ್ಜನೆಯನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ನಿಲ್ಲಿಸುತ್ತದೆ', correct: false },
+          { en: 'C) Turns water into ice', kn: 'C) ನೀರನ್ನು ಮಂಜುಗಡ್ಡೆಯನ್ನಾಗಿ ಮಾಡುತ್ತದೆ', correct: false }
+        ]
+      }
+    ];
+
+    // --------------------------------------------------------------------------
+    // 3. THREE.JS SCENE OBJECTS & COORDINATE TARGETS
+    // --------------------------------------------------------------------------
+    let scene, camera, renderer, controls, raycaster;
+    let sunLight, sunHaloMesh;
+    let interactiveMeshes = [];
+    const activeBlinks = new Map();
+
+    // Plant Groups & Tray/Table Positions
+    let plantAGroup, plantBGroup;
+    let bagAMesh, bagBMesh, bagAMat, bagBMat;
+    let foldedBagAMesh, foldedBagBMesh;
+    let tieAMesh, tieBMesh;
+    let targetRingA, targetRingB;
+    let leafMeshes = [];
+
+    const POS = {
+      plantATray: new THREE.Vector3(-4.15, 0.22, -0.55),
+      plantBTray: new THREE.Vector3(-4.15, 0.22, 0.95),
+      plantATable: new THREE.Vector3(-1.35, 0.0, 0.0),
+      plantBTable: new THREE.Vector3(1.35, 0.0, 0.0),
+      foldedBagA: new THREE.Vector3(-2.55, 0.06, 1.35),
+      foldedBagB: new THREE.Vector3(2.55, 0.06, 1.35)
+    };
+
+    // Vapor Particle System & Droplets (Inside Bag A)
+    const VAPOR_COUNT = 1000;
+    let vaporGeometry, vaporMaterial, vaporPoints;
+    let vaporPositions, vaporVelocities, vaporAges, vaporMaxAges;
+
+    const DROPLET_COUNT = 130;
+    let dropletInstancedMesh, dropletMaterial;
+    let dropletData = [];
+    const dummyObj = new THREE.Object3D();
+
+    const pointerDownPos = new THREE.Vector2();
+    let pointerDownTime = 0;
+
+    // --------------------------------------------------------------------------
+    // 4. INITIALIZATION & PROCEDURAL 3D LAB ENVIRONMENT
+    // --------------------------------------------------------------------------
+    function init() {
+      try {
+        createScene();
+        createLabFurniture();
+        createTwoPottedPlants();
+        createPlasticBags();
+        createVaporAndDroplets();
+        setupUI();
+        updateAllTexts();
+
+        window.addEventListener('resize', onWindowResize, false);
+        state.lastFrameTime = performance.now();
+        animate();
+      } catch (err) {
+        console.error('3D Lab Init Error:', err);
+      }
+    }
+
+    function createScene() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(-0.6, 4.4, 9.6);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(-0.4, 1.85, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 3.5;
+      controls.maxDistance = 17.0;
+      controls.maxPolarAngle = Math.PI * 0.52;
+      controls.update();
+
+      raycaster = new THREE.Raycaster();
+
+      // Daytime Sky & Sunlight
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x8d6e63, 0.68);
+      hemiLight.position.set(0, 14, 0);
+      scene.add(hemiLight);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
+      scene.add(ambientLight);
+
+      sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      sunLight.position.set(5.5, 9.5, 6.0);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 26;
+      const d = 6.5;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      // Visual Sun Orb in upper right sky (scales/glows when temperature increases)
+      const sunGeo = new THREE.SphereGeometry(0.55, 20, 20);
+      const sunMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      sunHaloMesh = new THREE.Mesh(sunGeo, sunMat);
+      sunHaloMesh.position.set(4.8, 6.8, -3.5);
+      scene.add(sunHaloMesh);
+    }
+
+    function createLabFurniture() {
+      // Floor Plane
+      const groundGeo = new THREE.PlaneGeometry(50, 50);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.92 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -1.8;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Main Wooden Lab Table
+      const woodMat = new THREE.MeshStandardMaterial({
+        color: 0x8b5a2b,
+        roughness: 0.65,
+        metalness: 0.05
+      });
+
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.26, 3.8), woodMat);
+      tableTop.position.set(0, -0.13, 0);
+      tableTop.castShadow = true;
+      tableTop.receiveShadow = true;
+      tableTop.name = 'Wooden Table';
+      scene.add(tableTop);
+      interactiveMeshes.push(tableTop);
+
+      const legGeo = new THREE.CylinderGeometry(0.13, 0.1, 1.55, 12);
+      [
+        [-2.75, -1.02, -1.55],
+        [2.75, -1.02, -1.55],
+        [-2.75, -1.02, 1.55],
+        [2.75, -1.02, 1.55]
+      ].forEach((p, idx) => {
+        const leg = new THREE.Mesh(legGeo, woodMat.clone());
+        leg.position.set(p[0], p[1], p[2]);
+        leg.castShadow = true;
+        leg.receiveShadow = true;
+        leg.name = `Table Leg ${idx + 1}`;
+        scene.add(leg);
+      });
+
+      // Glowing Target Spot Rings on Table (Spot A & Spot B)
+      const ringGeo = new THREE.RingGeometry(0.75, 0.92, 32);
+      const ringMatA = new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.75
+      });
+      targetRingA = new THREE.Mesh(ringGeo, ringMatA);
+      targetRingA.rotation.x = -Math.PI / 2;
+      targetRingA.position.set(POS.plantATable.x, 0.01, POS.plantATable.z);
+      targetRingA.name = 'Target Spot A';
+      scene.add(targetRingA);
+      interactiveMeshes.push(targetRingA);
+
+      const ringMatB = ringMatA.clone();
+      ringMatB.color.setHex(0x38bdf8);
+      targetRingB = new THREE.Mesh(ringGeo, ringMatB);
+      targetRingB.rotation.x = -Math.PI / 2;
+      targetRingB.position.set(POS.plantBTable.x, 0.01, POS.plantBTable.z);
+      targetRingB.name = 'Target Spot B';
+      scene.add(targetRingB);
+      interactiveMeshes.push(targetRingB);
+
+      // Left Prep Tray / Stand holding the 2 Potted Plants initially
+      const trayMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55 });
+      const trayTop = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 3.1), trayMat);
+      trayTop.position.set(-4.15, 0.11, 0.2);
+      trayTop.castShadow = true;
+      trayTop.receiveShadow = true;
+      trayTop.name = 'Prep Tray';
+      scene.add(trayTop);
+      interactiveMeshes.push(trayTop);
+
+      const trayLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.8, 14), trayMat);
+      trayLeg.position.set(-4.15, -0.9, 0.2);
+      trayLeg.castShadow = true;
+      scene.add(trayLeg);
+    }
+
+    function buildSinglePottedPlant(hasLeaves, prefix) {
+      const group = new THREE.Group();
+
+      // Terracotta Pot
+      const potMat = new THREE.MeshStandardMaterial({ color: 0xc2593f, roughness: 0.72 });
+      const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.54, 1.08, 26), potMat);
+      potBody.position.y = 0.54;
+      potBody.castShadow = true;
+      potBody.receiveShadow = true;
+      potBody.name = `${prefix}_Pot`;
+      group.add(potBody);
+      interactiveMeshes.push(potBody);
+
+      const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.065, 12, 28), potMat.clone());
+      potRim.rotation.x = Math.PI / 2;
+      potRim.position.y = 1.07;
+      potRim.castShadow = true;
+      potRim.name = `${prefix}_Rim`;
+      group.add(potRim);
+      interactiveMeshes.push(potRim);
+
+      // Soil
+      const soil = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.71, 0.68, 0.14, 22),
+        new THREE.MeshStandardMaterial({ color: 0x3b271c, roughness: 0.95 })
+      );
+      soil.position.y = 1.0;
+      soil.receiveShadow = true;
+      soil.name = `${prefix}_Soil`;
+      group.add(soil);
+      interactiveMeshes.push(soil);
+
+      // Curved Main Stem + Sub-branches
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f7d32, roughness: 0.62 });
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1.0, 0),
+        new THREE.Vector3(-0.04, 1.55, 0.03),
+        new THREE.Vector3(0.05, 2.15, -0.02),
+        new THREE.Vector3(0, 2.75, 0)
+      ]);
+      const stemGeo = new THREE.TubeGeometry(curve, 20, 0.068, 10, false);
+      const stemMesh = new THREE.Mesh(stemGeo, stemMat);
+      stemMesh.castShadow = true;
+      stemMesh.name = `${prefix}_Stem`;
+      group.add(stemMesh);
+      interactiveMeshes.push(stemMesh);
+
+      // Add small twigs
+      const twig1Curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1.65, 0),
+        new THREE.Vector3(-0.34, 1.98, 0.12)
+      ]);
+      const twig1 = new THREE.Mesh(new THREE.TubeGeometry(twig1Curve, 10, 0.035, 8, false), stemMat.clone());
+      twig1.castShadow = true;
+      twig1.name = `${prefix}_Twig1`;
+      group.add(twig1);
+      interactiveMeshes.push(twig1);
+
+      const twig2Curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.02, 1.95, 0),
+        new THREE.Vector3(0.36, 2.28, -0.1)
+      ]);
+      const twig2 = new THREE.Mesh(new THREE.TubeGeometry(twig2Curve, 10, 0.035, 8, false), stemMat.clone());
+      twig2.castShadow = true;
+      twig2.name = `${prefix}_Twig2`;
+      group.add(twig2);
+      interactiveMeshes.push(twig2);
+
+      // Lush Green Leaves for Plant A only
+      if (hasLeaves) {
+        const leafShape = new THREE.Shape();
+        leafShape.moveTo(0, 0);
+        leafShape.bezierCurveTo(0.16, 0.1, 0.22, 0.38, 0, 0.62);
+        leafShape.bezierCurveTo(-0.22, 0.38, -0.16, 0.1, 0, 0);
+
+        const leafGeo = new THREE.ShapeGeometry(leafShape, 12);
+        const lPos = leafGeo.attributes.position;
+        for (let i = 0; i < lPos.count; i++) {
+          const lx = lPos.getX(i);
+          const ly = lPos.getY(i);
+          lPos.setZ(i, -Math.pow(ly, 1.8) * 0.2 - Math.abs(lx) * 0.12);
+        }
+        leafGeo.computeVertexNormals();
+
+        const configs = [
+          { pos: [-0.34, 1.98, 0.12], rot: [0.3, 0.4, 0.75], s: 0.95 },
+          { pos: [0.36, 2.28, -0.1], rot: [0.25, -2.5, -0.7], s: 1.0 },
+          { pos: [-0.03, 1.52, 0.04], rot: [0.35, 1.4, 0.65], s: 0.92 },
+          { pos: [0.03, 1.82, -0.02], rot: [0.2, -1.2, -0.68], s: 0.96 },
+          { pos: [-0.02, 2.18, 0.02], rot: [0.28, 0.6, 0.55], s: 0.9 },
+          { pos: [0.03, 2.45, -0.01], rot: [0.22, -2.2, -0.52], s: 0.88 },
+          { pos: [0, 2.74, 0], rot: [0.25, 0.2, 0.15], s: 0.85 }
+        ];
+
+        configs.forEach((c, idx) => {
+          const leafMat = new THREE.MeshStandardMaterial({
+            color: idx % 2 === 0 ? 0x22c55e : 0x16a34a,
+            roughness: 0.46,
+            side: THREE.DoubleSide
+          });
+          const leaf = new THREE.Mesh(leafGeo, leafMat);
+          leaf.position.set(c.pos[0], c.pos[1], c.pos[2]);
+          leaf.rotation.set(c.rot[0], c.rot[1], c.rot[2]);
+          leaf.scale.setScalar(c.s);
+          leaf.castShadow = true;
+          leaf.name = `${prefix}_Leaf_${idx + 1}`;
+          group.add(leaf);
+          interactiveMeshes.push(leaf);
+          leafMeshes.push(leaf);
+        });
+      }
+
+      return group;
+    }
+
+    function createTwoPottedPlants() {
+      plantAGroup = buildSinglePottedPlant(true, 'PlantA');
+      plantAGroup.position.copy(POS.plantATray);
+      scene.add(plantAGroup);
+
+      plantBGroup = buildSinglePottedPlant(false, 'PlantB');
+      plantBGroup.position.copy(POS.plantBTray);
+      scene.add(plantBGroup);
+    }
+
+    function createPlasticBags() {
+      // 1. Folded Ready Plastic Bags sitting on the Wooden Table corners
+      const foldedGeo = new THREE.BoxGeometry(0.68, 0.11, 0.52);
+      const foldedMatA = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.68,
+        roughness: 0.2,
+        clearcoat: 0.8
+      });
+      foldedBagAMesh = new THREE.Mesh(foldedGeo, foldedMatA);
+      foldedBagAMesh.position.copy(POS.foldedBagA);
+      foldedBagAMesh.rotation.y = 0.25;
+      foldedBagAMesh.castShadow = true;
+      foldedBagAMesh.name = 'FoldedBagA';
+      scene.add(foldedBagAMesh);
+      interactiveMeshes.push(foldedBagAMesh);
+
+      foldedBagBMesh = new THREE.Mesh(foldedGeo, foldedMatA.clone());
+      foldedBagBMesh.position.copy(POS.foldedBagB);
+      foldedBagBMesh.rotation.y = -0.25;
+      foldedBagBMesh.castShadow = true;
+      foldedBagBMesh.name = 'FoldedBagB';
+      scene.add(foldedBagBMesh);
+      interactiveMeshes.push(foldedBagBMesh);
+
+      // 2. Full Polythene Bag Geometry that covers each plant
+      function buildCoverBagGeo() {
+        const height = 1.95;
+        const geo = new THREE.CylinderGeometry(0.74, 0.78, height, 32, 20, false);
+        const pos = geo.attributes.position;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i);
+          const normY = (v.y + height * 0.5) / height;
+          const angle = Math.atan2(v.z, v.x);
+
+          // Gather at bottom rim tie
+          if (normY < 0.12) {
+            const pinch = 0.88 + (normY / 0.12) * 0.12;
+            v.x *= pinch;
+            v.z *= pinch;
+          }
+          // Round dome top
+          if (normY > 0.82) {
+            const domeT = (normY - 0.82) / 0.18;
+            const domeScale = Math.cos(domeT * Math.PI * 0.48);
+            v.x *= Math.max(0.06, domeScale);
+            v.z *= Math.max(0.06, domeScale);
+          }
+          // Plastic crinkles
+          const crinkle =
+            Math.sin(angle * 7 + normY * 14) * 0.02 +
+            Math.cos(angle * 11 - normY * 9) * 0.014;
+          const r = Math.hypot(v.x, v.z);
+          if (r > 0.08) {
+            v.x += (v.x / r) * crinkle;
+            v.z += (v.z / r) * crinkle;
+          }
+          pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      const coverGeo = buildCoverBagGeo();
+      bagAMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.16,
+        reflectivity: 0.88,
+        clearcoat: 0.92,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      bagAMesh = new THREE.Mesh(coverGeo, bagAMat);
+      bagAMesh.position.set(POS.plantATable.x, 2.02, POS.plantATable.z);
+      bagAMesh.scale.set(1, 0.01, 1);
+      bagAMesh.visible = false;
+      bagAMesh.name = 'Bag A';
+      scene.add(bagAMesh);
+      interactiveMeshes.push(bagAMesh);
+
+      bagBMat = bagAMat.clone();
+      bagBMesh = new THREE.Mesh(coverGeo, bagBMat);
+      bagBMesh.position.set(POS.plantBTable.x, 2.02, POS.plantBTable.z);
+      bagBMesh.scale.set(1, 0.01, 1);
+      bagBMesh.visible = false;
+      bagBMesh.name = 'Bag B';
+      scene.add(bagBMesh);
+      interactiveMeshes.push(bagBMesh);
+
+      // Tie Rings around pot rim
+      const tieGeo = new THREE.TorusGeometry(0.79, 0.032, 12, 32);
+      tieAMesh = new THREE.Mesh(tieGeo, new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 }));
+      tieAMesh.rotation.x = Math.PI / 2;
+      tieAMesh.position.set(POS.plantATable.x, 1.07, POS.plantATable.z);
+      tieAMesh.visible = false;
+      tieAMesh.name = 'TieRingA';
+      scene.add(tieAMesh);
+
+      tieBMesh = new THREE.Mesh(tieGeo, new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 }));
+      tieBMesh.rotation.x = Math.PI / 2;
+      tieBMesh.position.set(POS.plantBTable.x, 1.07, POS.plantBTable.z);
+      tieBMesh.visible = false;
+      tieBMesh.name = 'TieRingB';
+      scene.add(tieBMesh);
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. WATER VAPOR PARTICLES & CONDENSATION DROPLETS (INSIDE BAG A)
+    // --------------------------------------------------------------------------
+    function createVaporAndDroplets() {
+      vaporGeometry = new THREE.BufferGeometry();
+      vaporPositions = new Float32Array(VAPOR_COUNT * 3);
+      vaporVelocities = new Float32Array(VAPOR_COUNT * 3);
+      vaporAges = new Float32Array(VAPOR_COUNT);
+      vaporMaxAges = new Float32Array(VAPOR_COUNT);
+
+      for (let i = 0; i < VAPOR_COUNT; i++) {
+        resetVaporParticle(i, true);
+      }
+
+      vaporGeometry.setAttribute('position', new THREE.BufferAttribute(vaporPositions, 3));
+
+      const spriteCanvas = document.createElement('canvas');
+      spriteCanvas.width = 32;
+      spriteCanvas.height = 32;
+      const ctx = spriteCanvas.getContext('2d');
+      const grad = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.55, 'rgba(224, 242, 254, 0.65)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 32, 32);
+
+      vaporMaterial = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.072,
+        map: new THREE.CanvasTexture(spriteCanvas),
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      vaporPoints = new THREE.Points(vaporGeometry, vaporMaterial);
+      vaporPoints.frustumCulled = false;
+      scene.add(vaporPoints);
+
+      // Condensation Droplets on Inner Wall of Bag A
+      const dropGeo = new THREE.SphereGeometry(0.036, 10, 10);
+      dropletMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.15,
+        roughness: 0.08,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.9
+      });
+
+      dropletInstancedMesh = new THREE.InstancedMesh(dropGeo, dropletMaterial, DROPLET_COUNT);
+      dropletInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+      const bagCenter = new THREE.Vector3(POS.plantATable.x, 2.02, POS.plantATable.z);
+      for (let i = 0; i < DROPLET_COUNT; i++) {
+        const frac = i / DROPLET_COUNT;
+        const localY = -0.35 + frac * 1.15;
+        const theta = i * 2.39996323;
+        const normY = (localY + 0.975) / 1.95;
+        let radius = 0.71;
+        if (normY > 0.82) {
+          const domeT = (normY - 0.82) / 0.18;
+          radius *= Math.max(0.2, Math.cos(domeT * Math.PI * 0.48));
+        }
+        const pos = new THREE.Vector3(
+          bagCenter.x + Math.cos(theta) * radius,
+          bagCenter.y + localY,
+          bagCenter.z + Math.sin(theta) * radius
+        );
+        dropletData.push({
+          pos,
+          baseScale: 0.65 + (i % 7) * 0.13,
+          threshold: frac * 0.82
+        });
+
+        dummyObj.position.copy(pos);
+        dummyObj.scale.setScalar(0.0001);
+        dummyObj.updateMatrix();
+        dropletInstancedMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      dropletInstancedMesh.instanceMatrix.needsUpdate = true;
+      scene.add(dropletInstancedMesh);
+    }
+
+    function resetVaporParticle(i, randomizeAge = false) {
+      const leaf = leafMeshes[i % leafMeshes.length];
+      const worldLeafPos = new THREE.Vector3();
+      leaf.getWorldPosition(worldLeafPos);
+
+      const idx3 = i * 3;
+      vaporPositions[idx3] = worldLeafPos.x + (Math.random() - 0.5) * 0.28;
+      vaporPositions[idx3 + 1] = worldLeafPos.y + (Math.random() - 0.3) * 0.2;
+      vaporPositions[idx3 + 2] = worldLeafPos.z + (Math.random() - 0.5) * 0.28;
+
+      vaporVelocities[idx3] = (Math.random() - 0.5) * 0.24;
+      vaporVelocities[idx3 + 1] = 0.28 + Math.random() * 0.3;
+      vaporVelocities[idx3 + 2] = (Math.random() - 0.5) * 0.24;
+
+      vaporMaxAges[i] = 1.1 + Math.random() * 1.3;
+      vaporAges[i] = randomizeAge ? Math.random() * vaporMaxAges[i] : 0;
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. INTERACTIVE STEP ACTIONS (PLACE PLANTS, PUT BAGS, STOPWATCH, TEMP)
+    // --------------------------------------------------------------------------
+    function placePlantA() {
+      if (state.plantAPlaced) return;
+      state.plantAPlaced = true;
+      SoundFX.playPlace();
+      showToast(getLocalizedText({ en: '✅ Plant A (Leafy) placed on Table!', kn: '✅ ಸಸ್ಯ A ಅನ್ನು ಮೇಜಿನ ಮೇಲೆ ಇರಿಸಲಾಗಿದೆ!' }));
+      updateLabStepUI();
+    }
+
+    function placePlantB() {
+      if (state.plantBPlaced) return;
+      state.plantBPlaced = true;
+      SoundFX.playPlace();
+      showToast(getLocalizedText({ en: '✅ Plant B (Bare) placed on Table!', kn: '✅ ಸಸ್ಯ B ಅನ್ನು ಮೇಜಿನ ಮೇಲೆ ಇರಿಸಲಾಗಿದೆ!' }));
+      updateLabStepUI();
+    }
+
+    function coverBagA() {
+      if (!state.plantAPlaced) {
+        placePlantA();
+      }
+      if (state.bagAPlaced) return;
+      state.bagAPlaced = true;
+      foldedBagAMesh.visible = false;
+      bagAMesh.visible = true;
+      tieAMesh.visible = true;
+      SoundFX.playBagCrinkle();
+      showToast(getLocalizedText({ en: '🛍️ Plastic Bag A covered & tied tightly!', kn: '🛍️ ಸಸ್ಯ A ಗೆ ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲ ಹಾಕಿ ಬಿಗಿಯಾಗಿ ಕಟ್ಟಲಾಗಿದೆ!' }));
+      updateLabStepUI();
+    }
+
+    function coverBagB() {
+      if (!state.plantBPlaced) {
+        placePlantB();
+      }
+      if (state.bagBPlaced) return;
+      state.bagBPlaced = true;
+      foldedBagBMesh.visible = false;
+      bagBMesh.visible = true;
+      tieBMesh.visible = true;
+      SoundFX.playBagCrinkle();
+      showToast(getLocalizedText({ en: '🛍️ Plastic Bag B covered & tied tightly!', kn: '🛍️ ಸಸ್ಯ B ಗೆ ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲ ಹಾಕಿ ಬಿಗಿಯಾಗಿ ಕಟ್ಟಲಾಗಿದೆ!' }));
+      updateLabStepUI();
+    }
+
+    function isLabReadyToRun() {
+      return state.plantAPlaced && state.plantBPlaced && state.bagAPlaced && state.bagBPlaced;
+    }
+
+    function advanceHours(deltaHours) {
+      if (!isLabReadyToRun()) {
+        // Auto-complete setup if user clicks +1 Hour directly for smooth UX
+        placePlantA();
+        placePlantB();
+        coverBagA();
+        coverBagB();
+      }
+      const prevHours = state.simHours;
+      state.simHours = Math.min(3.0, state.simHours + deltaHours);
+      const actualDelta = state.simHours - prevHours;
+
+      // Temperature multiplier (15°C -> 0.5x, 28°C -> 1.0x, 45°C -> 1.85x)
+      const tempRate = 0.5 + ((state.temperatureC - 15) / 30) * 1.35;
+      state.condensationLevel = Math.min(1.0, state.condensationLevel + actualDelta * 0.42 * tempRate);
+      state.bagAHighlightTimer = 1.6;
+      SoundFX.playDroplet();
+
+      const hrInt = Math.floor(state.simHours);
+      if (hrInt >= 1 && hrInt > state.lastMilestoneHour) {
+        state.lastMilestoneHour = hrInt;
+        const ml = (state.condensationLevel * 4.5).toFixed(1);
+        showToast(
+          getLocalizedText({
+            en: `⏱️ ${hrInt} Hour(s) Elapsed! Bag A collected ${ml} mL water droplets.`,
+            kn: `⏱️ ${hrInt} ಗಂಟೆ ಪೂರ್ಣಗೊಂಡಿದೆ! ಚೀಲ A ನಲ್ಲಿ ${ml} mL ನೀರಿನ ಹನಿಗಳು ಸಂಗ್ರಹವಾಗಿವೆ.`
+          })
+        );
+      }
+      updateStopwatchUI();
+    }
+
+    function resetLab() {
+      state.plantAPlaced = false;
+      state.plantBPlaced = false;
+      state.bagAPlaced = false;
+      state.bagBPlaced = false;
+      state.swRunning = false;
+      state.simHours = 0.0;
+      state.lastMilestoneHour = 0;
+      state.condensationLevel = 0.0;
+      state.bagAHighlightTimer = 0;
+      state.bagBHighlightTimer = 0;
+
+      foldedBagAMesh.visible = true;
+      foldedBagBMesh.visible = true;
+      bagAMesh.visible = false;
+      bagAMesh.scale.set(1, 0.01, 1);
+      bagBMesh.visible = false;
+      bagBMesh.scale.set(1, 0.01, 1);
+      tieAMesh.visible = false;
+      tieBMesh.visible = false;
+
+      document.getElementById('modal-backdrop').classList.add('hidden');
+      SoundFX.playChime(440);
+      updateLabStepUI();
+      updateStopwatchUI();
+      updateAllTexts();
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. UI SETUP & EVENT LISTENERS
+    // --------------------------------------------------------------------------
+    function setupUI() {
+      const btnEye = document.getElementById('btn-eye-toggle');
+      const btnStepHelper = document.getElementById('btn-step-helper');
+      const btnSwToggle = document.getElementById('btn-sw-toggle');
+      const btnAdd1Hr = document.getElementById('btn-add-1hr');
+      const btnJump2Hr = document.getElementById('btn-jump-2hr');
+      const tempSlider = document.getElementById('temp-slider');
+      const btnReview = document.getElementById('btn-review');
+      const btnPass = document.getElementById('btn-pass');
+      const btnLabel = document.getElementById('btn-label');
+      const btnLang = document.getElementById('btn-lang');
+      const btnReset = document.getElementById('btn-reset');
+
+      const btnDrag1Hr = document.getElementById('btn-drag-1hr');
+      const btnDragReview = document.getElementById('btn-drag-review');
+      const btnDragStop = document.getElementById('btn-drag-stop');
+      const btnCloseModal = document.getElementById('btn-close-modal');
+
+      // 👁️ Hide/Show All UI
+      btnEye.addEventListener('click', () => {
+        state.uiHidden = !state.uiHidden;
+        const uiRoot = document.getElementById('ui-root');
+        uiRoot.classList.toggle('ui-completely-hidden', state.uiHidden);
+        btnEye.style.opacity = state.uiHidden ? '0.65' : '1';
+      });
+
+      // Guided Step Helper Button
+      btnStepHelper.addEventListener('click', () => {
+        if (!state.plantAPlaced || !state.plantBPlaced) {
+          placePlantA();
+          placePlantB();
+        } else if (!state.bagAPlaced || !state.bagBPlaced) {
+          coverBagA();
+          coverBagB();
+        } else {
+          openModal(false);
+        }
+      });
+
+      // Stopwatch Start / Pause
+      btnSwToggle.addEventListener('click', () => {
+        if (!isLabReadyToRun()) {
+          placePlantA();
+          placePlantB();
+          coverBagA();
+          coverBagB();
+        }
+        state.swRunning = !state.swRunning;
+        SoundFX.playChime(state.swRunning ? 660 : 440);
+        updateAllTexts();
+        updateStopwatchUI();
+      });
+
+      // +1 Hour & 2 Hours Time-Lapse Buttons
+      btnAdd1Hr.addEventListener('click', () => {
+        advanceHours(1.0);
+      });
+
+      btnJump2Hr.addEventListener('click', () => {
+        if (state.simHours < 2.0) {
+          advanceHours(2.0 - state.simHours);
+        } else {
+          advanceHours(1.0);
+        }
+      });
+
+      // Temperature Slider (15°C to 45°C)
+      tempSlider.addEventListener('input', (e) => {
+        state.temperatureC = parseInt(e.target.value, 10);
+        document.getElementById('temp-val').textContent = `${state.temperatureC}°C`;
+        document.getElementById('tele-temp-val').textContent = `${state.temperatureC}°C`;
+
+        const tNorm = (state.temperatureC - 15) / 30;
+        sunLight.intensity = 0.75 + tNorm * 0.95;
+        sunLight.color.setHSL(0.12 - tNorm * 0.04, 0.9, 0.92 - tNorm * 0.1);
+        sunHaloMesh.scale.setScalar(0.85 + tNorm * 0.65);
+        sunHaloMesh.material.color.setHSL(0.13 - tNorm * 0.05, 0.95, 0.58);
+      });
+
+      // Review & Pass Modals
+      btnReview.addEventListener('click', () => openModal(true));
+      btnPass.addEventListener('click', () => openModal(false));
+      btnReset.addEventListener('click', resetLab);
+
+      // Label & Language Toggles
+      btnLabel.addEventListener('click', () => {
+        state.labelsVisible = !state.labelsVisible;
+        document.getElementById('labels-layer').classList.toggle('hidden', !state.labelsVisible || state.isDragging);
+        updateAllTexts();
+      });
+
+      btnLang.addEventListener('click', () => {
+        state.langIndex = (state.langIndex + 1) % LANG_MODES.length;
+        updateAllTexts();
+        updateLabStepUI();
+        updateStopwatchUI();
+        if (!document.getElementById('modal-backdrop').classList.contains('hidden')) {
+          const isQuiz = !document.getElementById('quiz-section').classList.contains('hidden');
+          openModal(isQuiz);
+        }
+      });
+
+      // Drag Floating Cluster Buttons
+      btnDrag1Hr.addEventListener('click', () => advanceHours(1.0));
+      btnDragReview.addEventListener('click', () => openModal(true));
+      btnDragStop.addEventListener('click', () => {
+        state.swRunning = !state.swRunning;
+        updateAllTexts();
+        updateStopwatchUI();
+      });
+
+      // Close Modal
+      btnCloseModal.addEventListener('click', () => {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+      });
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') {
+          document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+      });
+
+      // OrbitControls Drag Hide/Restore ("Touch once, all buttons hide")
+      controls.addEventListener('start', () => {
+        if (state.dragRestoreTimeout) {
+          clearTimeout(state.dragRestoreTimeout);
+          state.dragRestoreTimeout = null;
+        }
+        state.isDragging = true;
+        document.getElementById('bottom-bar').classList.add('hidden');
+        document.getElementById('labels-layer').classList.add('hidden');
+        document.getElementById('drag-cluster').classList.remove('hidden');
+      });
+
+      controls.addEventListener('end', () => {
+        if (state.dragRestoreTimeout) clearTimeout(state.dragRestoreTimeout);
+        state.dragRestoreTimeout = setTimeout(() => {
+          restoreUIAfterDrag();
+        }, 1400);
+      });
+
+      // Canvas Tap Detection for Raycaster
+      const domEl = renderer.domElement;
+      domEl.addEventListener('pointerdown', (e) => {
+        pointerDownPos.set(e.clientX, e.clientY);
+        pointerDownTime = performance.now();
+      });
+
+      domEl.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        const dt = performance.now() - pointerDownTime;
+        if (dist < 6 && dt < 450) {
+          if (state.isDragging) {
+            if (state.dragRestoreTimeout) clearTimeout(state.dragRestoreTimeout);
+            restoreUIAfterDrag();
+          }
+          handleRaycast(e.clientX, e.clientY);
+        }
+      });
+
+      updateLabStepUI();
+      updateStopwatchUI();
+    }
+
+    function restoreUIAfterDrag() {
+      state.isDragging = false;
+      document.getElementById('drag-cluster').classList.add('hidden');
+      document.getElementById('bottom-bar').classList.remove('hidden');
+      if (state.labelsVisible) {
+        document.getElementById('labels-layer').classList.remove('hidden');
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. RAYCASTER: PICK PLANTS, COVER BAGS, INSPECT DROPLETS, & BLINK MATERIAL
+    // --------------------------------------------------------------------------
+    function handleRaycast(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const mouse = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+
+      if (intersects.length > 0) {
+        const hitObj = intersects[0].object;
+        triggerMaterialBlink(hitObj);
+
+        const name = hitObj.name || '';
+
+        // Step 1: Tapping Plant A or Target Spot A places Plant A on Table
+        if (name.startsWith('PlantA') || name === 'Target Spot A') {
+          if (!state.plantAPlaced) {
+            placePlantA();
+            return;
+          }
+          if (!state.bagAPlaced) {
+            coverBagA();
+            return;
+          }
+        }
+
+        // Step 1: Tapping Plant B or Target Spot B places Plant B on Table
+        if (name.startsWith('PlantB') || name === 'Target Spot B') {
+          if (!state.plantBPlaced) {
+            placePlantB();
+            return;
+          }
+          if (!state.bagBPlaced) {
+            coverBagB();
+            return;
+          }
+        }
+
+        // Step 2: Tapping Folded Bags covers the respective plant
+        if (name === 'FoldedBagA') {
+          coverBagA();
+          return;
+        }
+        if (name === 'FoldedBagB') {
+          coverBagB();
+          return;
+        }
+
+        // Step 3: Tapping Covered Bag A or Bag B inspects condensation
+        if (name === 'Bag A' || name.startsWith('PlantA')) {
+          state.bagAHighlightTimer = 2.2;
+          SoundFX.playDroplet();
+          const ml = (state.condensationLevel * 4.5).toFixed(1);
+          showToast(`${getLocalizedText(I18N.bagAClick)} (${ml} mL)`);
+        } else if (name === 'Bag B' || name.startsWith('PlantB')) {
+          state.bagBHighlightTimer = 2.0;
+          showToast(getLocalizedText(I18N.bagBClick));
+        }
+      }
+    }
+
+    function triggerMaterialBlink(mesh) {
+      if (!mesh || !mesh.material) return;
+      if (!mesh.userData.hasUniqueMaterial) {
+        mesh.material = mesh.material.clone();
+        mesh.userData.hasUniqueMaterial = true;
+      }
+      const mat = mesh.material;
+      if (!activeBlinks.has(mesh.uuid)) {
+        activeBlinks.set(mesh.uuid, {
+          mesh,
+          elapsed: 0,
+          duration: 0.4,
+          origEmissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
+          origEmissiveIntensity: mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 0,
+          origOpacity: mat.opacity !== undefined ? mat.opacity : 1
+        });
+      } else {
+        activeBlinks.get(mesh.uuid).elapsed = 0;
+      }
+    }
+
+    function updateBlinks(dt) {
+      activeBlinks.forEach((info, uuid) => {
+        info.elapsed += dt;
+        const progress = Math.min(info.elapsed / info.duration, 1);
+        const pulse = Math.sin(progress * Math.PI);
+        const mat = info.mesh.material;
+
+        if (mat.emissive) {
+          mat.emissive.setHex(0x38bdf8);
+          mat.emissiveIntensity = info.origEmissiveIntensity + pulse * 0.75;
+        }
+        if (mat.transparent) {
+          mat.opacity = Math.min(0.88, info.origOpacity + pulse * 0.3);
+        }
+
+        if (progress >= 1) {
+          if (mat.emissive) {
+            mat.emissive.copy(info.origEmissive);
+            mat.emissiveIntensity = info.origEmissiveIntensity;
+          }
+          if (mat.transparent) {
+            mat.opacity = info.origOpacity;
+          }
+          activeBlinks.delete(uuid);
+        }
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 9. UI TEXT & STEP SYNCHRONIZATION
+    // --------------------------------------------------------------------------
+    function getLangMode() {
+      return LANG_MODES[state.langIndex];
+    }
+
+    function formatBilingualHTML(enStr, knStr, knClass = 'kn-line') {
+      const mode = getLangMode();
+      if (mode === 'EN') return `<span>${enStr}</span>`;
+      if (mode === 'KN') return `<span>${knStr}</span>`;
+      return `<span>${enStr}</span><span class="${knClass}">${knStr}</span>`;
+    }
+
+    function getLocalizedText(obj) {
+      const mode = getLangMode();
+      if (mode === 'EN') return obj.en;
+      if (mode === 'KN') return obj.kn;
+      return `${obj.en} | ${obj.kn}`;
+    }
+
+    function updateLabStepUI() {
+      const badgeEl = document.getElementById('step-badge');
+      const instrEl = document.getElementById('step-instruction-text');
+      const helperBtn = document.getElementById('btn-step-helper');
+      const telePanel = document.getElementById('lab-telemetry-panel');
+
+      targetRingA.visible = !state.plantAPlaced;
+      targetRingB.visible = !state.plantBPlaced;
+
+      if (!state.plantAPlaced || !state.plantBPlaced) {
+        badgeEl.textContent = getLocalizedText(I18N.step1Badge);
+        instrEl.innerHTML = formatBilingualHTML(I18N.step1Text.en, I18N.step1Text.kn, 'kn-sub');
+        helperBtn.innerHTML = formatBilingualHTML(I18N.placeBothBtn.en, I18N.placeBothBtn.kn);
+        helperBtn.classList.remove('hidden');
+        telePanel.classList.add('hidden');
+      } else if (!state.bagAPlaced || !state.bagBPlaced) {
+        badgeEl.textContent = getLocalizedText(I18N.step2Badge);
+        instrEl.innerHTML = formatBilingualHTML(I18N.step2Text.en, I18N.step2Text.kn, 'kn-sub');
+        helperBtn.innerHTML = formatBilingualHTML(I18N.coverBothBtn.en, I18N.coverBothBtn.kn);
+        helperBtn.classList.remove('hidden');
+        telePanel.classList.add('hidden');
+      } else {
+        badgeEl.textContent = getLocalizedText(I18N.step3Badge);
+        instrEl.innerHTML = formatBilingualHTML(I18N.step3Text.en, I18N.step3Text.kn, 'kn-sub');
+        helperBtn.innerHTML = formatBilingualHTML(I18N.viewResultBtn.en, I18N.viewResultBtn.kn);
+        telePanel.classList.remove('hidden');
+      }
+      updateStopwatchUI();
+    }
+
+    function updateStopwatchUI() {
+      const hrs = Math.floor(state.simHours);
+      const mins = Math.floor((state.simHours - hrs) * 60);
+      const timeStr = `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
+      document.getElementById('sw-time-main').textContent = timeStr;
+
+      // Update Analog Clock Hands
+      const hrAngle = (state.simHours / 12) * 360;
+      const minAngle = ((state.simHours * 60) % 60) * 6;
+      document.getElementById('clock-hand-hr').style.transform = `translateX(-50%) rotate(${hrAngle}deg)`;
+      document.getElementById('clock-hand-min').style.transform = `translateX(-50%) rotate(${minAngle}deg)`;
+
+      const subEl = document.getElementById('sw-sub-label');
+      if (!isLabReadyToRun()) {
+        subEl.textContent = getLocalizedText(I18N.swReady);
+      } else if (state.swRunning) {
+        subEl.textContent = getLocalizedText(I18N.swActive);
+      } else {
+        subEl.textContent = getLocalizedText(I18N.swPaused);
+      }
+
+      // Telemetry Panel Water Volume Readout
+      const ml = (state.condensationLevel * 4.5).toFixed(1);
+      document.getElementById('tele-baga-val').textContent = `${ml} mL`;
+      document.getElementById('tele-baga-bar').style.width = `${Math.round(state.condensationLevel * 100)}%`;
+    }
+
+    function updateAllTexts() {
+      const mode = getLangMode();
+      const swObj = state.swRunning ? I18N.swPause : I18N.swStart;
+      document.getElementById('btn-sw-toggle').innerHTML = formatBilingualHTML(swObj.en, swObj.kn);
+      document.getElementById('btn-add-1hr').innerHTML = formatBilingualHTML(I18N.add1Hr.en, I18N.add1Hr.kn);
+      document.getElementById('btn-jump-2hr').innerHTML = formatBilingualHTML(I18N.jump2Hr.en, I18N.jump2Hr.kn);
+      document.getElementById('btn-review').innerHTML = formatBilingualHTML(I18N.review.en, I18N.review.kn);
+      document.getElementById('btn-pass').innerHTML = formatBilingualHTML(I18N.pass.en, I18N.pass.kn);
+      document.getElementById('btn-reset').innerHTML = formatBilingualHTML(I18N.reset.en, I18N.reset.kn);
+
+      document.getElementById('btn-drag-1hr').innerHTML = formatBilingualHTML(I18N.add1Hr.en, I18N.add1Hr.kn);
+      document.getElementById('btn-drag-review').innerHTML = formatBilingualHTML(I18N.review.en, I18N.review.kn);
+      document.getElementById('btn-drag-stop').innerHTML = formatBilingualHTML(swObj.en, swObj.kn);
+
+      const lblObj = state.labelsVisible ? I18N.labelOn : I18N.labelOff;
+      const btnLabel = document.getElementById('btn-label');
+      btnLabel.innerHTML = formatBilingualHTML(lblObj.en, lblObj.kn);
+      btnLabel.classList.toggle('btn-active', state.labelsVisible);
+
+      let langHtml = '';
+      if (mode === 'EN') langHtml = '<span>LANG: EN</span>';
+      else if (mode === 'KN') langHtml = '<span>ಭಾಷೆ: ಕನ್ನಡ</span>';
+      else langHtml = '<span>LANG: BOTH</span><span class="kn-line">EN / ಕನ್ನಡ</span>';
+      document.getElementById('btn-lang').innerHTML = langHtml;
+
+      document.getElementById('temp-title').innerHTML =
+        mode === 'KN' ? I18N.temp.kn : mode === 'EN' ? I18N.temp.en : `${I18N.temp.en} / ತಾಪಮಾನ`;
+
+      document.getElementById('label-plant-a').innerHTML = formatBilingualHTML(I18N.plantA.en, I18N.plantA.kn, 'kn-text');
+      document.getElementById('label-plant-b').innerHTML = formatBilingualHTML(I18N.plantB.en, I18N.plantB.kn, 'kn-text');
+      document.getElementById('label-bag-a').innerHTML = formatBilingualHTML(I18N.bagA.en, I18N.bagA.kn, 'kn-text');
+      document.getElementById('label-bag-b').innerHTML = formatBilingualHTML(I18N.bagB.en, I18N.bagB.kn, 'kn-text');
+    }
+
+    function openModal(includeQuiz) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const headerTitle = document.getElementById('modal-header-title');
+      const resultBody = document.getElementById('result-box-body');
+      const quizSection = document.getElementById('quiz-section');
+      const mode = getLangMode();
+
+      headerTitle.innerHTML = includeQuiz
+        ? formatBilingualHTML(I18N.reviewTitle.en, I18N.reviewTitle.kn, 'kn-line')
+        : formatBilingualHTML(I18N.resultTitle.en, I18N.resultTitle.kn, 'kn-line');
+
+      if (mode === 'EN') {
+        resultBody.innerHTML = `<p>${I18N.resultText.en}</p>`;
+      } else if (mode === 'KN') {
+        resultBody.innerHTML = `<p>${I18N.resultText.kn}</p>`;
+      } else {
+        resultBody.innerHTML = `<p>${I18N.resultText.en}</p><p class="kn-para">${I18N.resultText.kn}</p>`;
+      }
+
+      if (includeQuiz) {
+        quizSection.classList.remove('hidden');
+        renderQuiz();
+      } else {
+        quizSection.classList.add('hidden');
+      }
+
+      backdrop.classList.remove('hidden');
+    }
+
+    function renderQuiz() {
+      const mode = getLangMode();
+      document.getElementById('quiz-heading').innerHTML = formatBilingualHTML(
+        I18N.quizHeading.en,
+        I18N.quizHeading.kn,
+        'kn-line'
+      );
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+
+      QUIZ_DATA.forEach((item, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'quiz-item';
+
+        const qEl = document.createElement('div');
+        qEl.className = 'quiz-q';
+        if (mode === 'EN') qEl.innerHTML = item.qEn;
+        else if (mode === 'KN') qEl.innerHTML = item.qKn;
+        else qEl.innerHTML = `${item.qEn}<span class="kn-q">${item.qKn}</span>`;
+        card.appendChild(qEl);
+
+        const optsDiv = document.createElement('div');
+        optsDiv.className = 'quiz-options';
+        const chosenIdx = state.quizAnswers[qIdx];
+
+        item.options.forEach((opt, oIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'quiz-opt-btn';
+          if (mode === 'EN') btn.innerHTML = opt.en;
+          else if (mode === 'KN') btn.innerHTML = opt.kn;
+          else btn.innerHTML = `${opt.en}<br><span style="color:#bae6fd;font-size:12.5px;">${opt.kn}</span>`;
+
+          if (chosenIdx !== undefined) {
+            if (opt.correct) btn.classList.add('correct');
+            else if (chosenIdx === oIdx) btn.classList.add('wrong');
+          }
+
+          btn.addEventListener('click', () => {
+            state.quizAnswers[qIdx] = oIdx;
+            SoundFX.playChime(opt.correct ? 740 : 320);
+            renderQuiz();
+          });
+
+          optsDiv.appendChild(btn);
+        });
+
+        card.appendChild(optsDiv);
+        container.appendChild(card);
+      });
+
+      const answeredCount = Object.keys(state.quizAnswers).length;
+      const scoreBanner = document.getElementById('quiz-score');
+      if (answeredCount > 0) {
+        let correctCount = 0;
+        QUIZ_DATA.forEach((item, qIdx) => {
+          const ans = state.quizAnswers[qIdx];
+          if (ans !== undefined && item.options[ans] && item.options[ans].correct) {
+            correctCount++;
+          }
+        });
+        scoreBanner.textContent = `${getLocalizedText(I18N.scorePrefix)}: ${correctCount} / ${QUIZ_DATA.length}`;
+        scoreBanner.classList.remove('hidden');
+      } else {
+        scoreBanner.classList.add('hidden');
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('feedback-toast');
+      toast.textContent = msg;
+      toast.classList.add('visible');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 2800);
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. 3D-TO-2D ANCHORED LABELS
+    // --------------------------------------------------------------------------
+    function updateAnchoredLabels() {
+      if (!state.labelsVisible || state.isDragging || state.uiHidden) return;
+
+      const pAPos = plantAGroup.position.clone().add(new THREE.Vector3(0, 2.95, 0));
+      const pBPos = plantBGroup.position.clone().add(new THREE.Vector3(0, 2.85, 0));
+      const bAPos = state.bagAPlaced
+        ? new THREE.Vector3(POS.plantATable.x, 2.15, 0.78)
+        : POS.foldedBagA.clone().add(new THREE.Vector3(0, 0.35, 0));
+      const bBPos = state.bagBPlaced
+        ? new THREE.Vector3(POS.plantBTable.x, 2.15, 0.78)
+        : POS.foldedBagB.clone().add(new THREE.Vector3(0, 0.35, 0));
+
+      const items = [
+        { id: 'label-plant-a', pos: pAPos },
+        { id: 'label-plant-b', pos: pBPos },
+        { id: 'label-bag-a', pos: bAPos, highlight: state.bagAHighlightTimer > 0, cls: 'highlight-a' },
+        { id: 'label-bag-b', pos: bBPos, highlight: state.bagBHighlightTimer > 0, cls: 'highlight-b' }
+      ];
+
+      const widthHalf = window.innerWidth * 0.5;
+      const heightHalf = window.innerHeight * 0.5;
+      const projected = new THREE.Vector3();
+
+      items.forEach((item) => {
+        const el = document.getElementById(item.id);
+        projected.copy(item.pos).project(camera);
+        if (projected.z > 1) {
+          el.style.display = 'none';
+          return;
+        }
+        el.style.display = 'block';
+        el.style.left = `${projected.x * widthHalf + widthHalf}px`;
+        el.style.top = `${-(projected.y * heightHalf) + heightHalf}px`;
+        if (item.cls) el.classList.toggle(item.cls, item.highlight);
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 11. ANIMATION LOOP (SMOOTH PLANT PLACEMENT, BAG DEPLOY, & TRANSPIRATION)
+    // --------------------------------------------------------------------------
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      const dt = Math.min((now - state.lastFrameTime) / 1000, 0.05);
+      state.lastFrameTime = now;
+
+      controls.update();
+      updateBlinks(dt);
+
+      // 1. Smoothly animate Plant A & Plant B from Prep Tray onto Table Spots
+      const targetA = state.plantAPlaced ? POS.plantATable : POS.plantATray;
+      const targetB = state.plantBPlaced ? POS.plantBTable : POS.plantBTray;
+      plantAGroup.position.lerp(targetA, Math.min(1, dt * 7.5));
+      plantBGroup.position.lerp(targetB, Math.min(1, dt * 7.5));
+
+      // Pulse glowing table target rings while unplaced
+      const ringPulse = 0.45 + Math.sin(now * 0.006) * 0.35;
+      if (targetRingA.visible) targetRingA.material.opacity = ringPulse;
+      if (targetRingB.visible) targetRingB.material.opacity = ringPulse;
+
+      // 2. Smoothly animate Plastic Bag A & Bag B pulling down over plants
+      if (state.bagAPlaced && bagAMesh.scale.y < 1) {
+        bagAMesh.scale.y = Math.min(1, bagAMesh.scale.y + dt * 4.2);
+      }
+      if (state.bagBPlaced && bagBMesh.scale.y < 1) {
+        bagBMesh.scale.y = Math.min(1, bagBMesh.scale.y + dt * 4.2);
+      }
+
+      // 3. Bag Click Highlights
+      if (state.bagAHighlightTimer > 0) {
+        state.bagAHighlightTimer = Math.max(0, state.bagAHighlightTimer - dt);
+        const pulse = Math.sin(now * 0.012) * 0.5 + 0.5;
+        dropletMaterial.emissive.setHex(0x38bdf8);
+        dropletMaterial.emissiveIntensity = 0.35 + pulse * 0.85;
+        bagAMat.emissive.setHex(0x0ea5e9);
+        bagAMat.emissiveIntensity = 0.15 + pulse * 0.25;
+      } else {
+        dropletMaterial.emissive.setHex(0x0284c7);
+        dropletMaterial.emissiveIntensity = 0.15;
+        bagAMat.emissiveIntensity = 0;
+      }
+
+      if (state.bagBHighlightTimer > 0) {
+        state.bagBHighlightTimer = Math.max(0, state.bagBHighlightTimer - dt);
+        const pulseB = Math.sin(now * 0.014) * 0.5 + 0.5;
+        bagBMat.emissive.setHex(0xf59e0b);
+        bagBMat.emissiveIntensity = 0.18 + pulseB * 0.3;
+      } else {
+        bagBMat.emissiveIntensity = 0;
+      }
+
+      // 4. Stopwatch & Transpiration Simulation (when plants & bags are in place)
+      const tempRate = 0.5 + ((state.temperatureC - 15) / 30) * 1.35; // 0.5x at 15°C up to 1.85x at 45°C
+
+      if (isLabReadyToRun() && state.swRunning) {
+        // Accelerated stopwatch: 1 real second = ~6 simulated minutes (10s = 1 Hour)
+        state.simHours = Math.min(3.0, state.simHours + dt * 0.1);
+        state.condensationLevel = Math.min(1.0, state.condensationLevel + dt * 0.042 * tempRate);
+
+        const hrInt = Math.floor(state.simHours);
+        if (hrInt >= 1 && hrInt > state.lastMilestoneHour) {
+          state.lastMilestoneHour = hrInt;
+          SoundFX.playDroplet();
+          const ml = (state.condensationLevel * 4.5).toFixed(1);
+          showToast(
+            getLocalizedText({
+              en: `⏱️ ${hrInt} Hour(s) Reached! Bag A water: ${ml} mL`,
+              kn: `⏱️ ${hrInt} ಗಂಟೆ ತಲುಪಿದೆ! ಚೀಲ A ನೀರು: ${ml} mL`
+            })
+          );
+        }
+        updateStopwatchUI();
+      }
+
+      // 5. Update Water Vapor Particles inside Bag A
+      if (state.bagAPlaced && (state.swRunning || state.simHours > 0)) {
+        vaporMaterial.opacity = state.swRunning
+          ? Math.min(0.88, 0.3 + ((state.temperatureC - 15) / 30) * 0.58)
+          : 0.22;
+
+        const activeCount = Math.floor(VAPOR_COUNT * (0.25 + ((state.temperatureC - 15) / 30) * 0.75));
+        for (let i = 0; i < VAPOR_COUNT; i++) {
+          const idx3 = i * 3;
+          if (i >= activeCount) {
+            vaporPositions[idx3 + 1] = -999;
+            continue;
+          }
+          if (vaporPositions[idx3 + 1] < -100) {
+            resetVaporParticle(i, true);
+          }
+          const speedMult = state.swRunning ? tempRate : 0.25;
+          vaporAges[i] += dt * speedMult;
+          if (vaporAges[i] >= vaporMaxAges[i]) {
+            resetVaporParticle(i, false);
+          } else {
+            vaporPositions[idx3] += vaporVelocities[idx3] * dt * speedMult;
+            vaporPositions[idx3 + 1] += vaporVelocities[idx3 + 1] * dt * speedMult;
+            vaporPositions[idx3 + 2] += vaporVelocities[idx3 + 2] * dt * speedMult;
+
+            const dx = vaporPositions[idx3] - POS.plantATable.x;
+            const dy = vaporPositions[idx3 + 1] - 2.02;
+            const dz = vaporPositions[idx3 + 2] - POS.plantATable.z;
+            if (Math.hypot(dx, dz) > 0.68 || dy > 0.88) {
+              resetVaporParticle(i, false);
+            }
+          }
+        }
+        vaporGeometry.attributes.position.needsUpdate = true;
+      } else {
+        vaporMaterial.opacity = 0.0;
+      }
+
+      // 6. Update Condensation Droplet Sizes inside Bag A
+      const highlightBoost = state.bagAHighlightTimer > 0 ? 1.28 + Math.sin(now * 0.015) * 0.14 : 1.0;
+      for (let i = 0; i < DROPLET_COUNT; i++) {
+        const dInfo = dropletData[i];
+        let scale = 0.0001;
+        if (state.bagAPlaced && state.condensationLevel > dInfo.threshold) {
+          const localGrowth = Math.min((state.condensationLevel - dInfo.threshold) / 0.26, 1.0);
+          scale = dInfo.baseScale * localGrowth * highlightBoost;
+        }
+        dummyObj.position.copy(dInfo.pos);
+        dummyObj.scale.setScalar(scale);
+        dummyObj.updateMatrix();
+        dropletInstancedMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      dropletInstancedMesh.instanceMatrix.needsUpdate = true;
+
+      updateAnchoredLabels();
+      renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.onload = function () {
+      init();
+    };
+  </script>
+</body>
+</html>
